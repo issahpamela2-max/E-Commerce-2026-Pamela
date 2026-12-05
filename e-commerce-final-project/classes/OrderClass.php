@@ -22,11 +22,16 @@ class OrderClass extends Database
         $delivery,
         $subtotal,
         $deliveryFee,
-        $total
+        $total,
+        $promo = null
     ) {
         if (empty($items)) {
             return false;
         }
+
+        // $promo is ['code', 'discount'] when a promo code was applied.
+        $promoCode = $promo['code'] ?? null;
+        $discount = (float) ($promo['discount'] ?? 0);
 
         $this->conn->begin_transaction();
 
@@ -46,14 +51,16 @@ class OrderClass extends Database
             $deliveryCity = $delivery['city'];
             $deliveryAddress = $delivery['address'];
             $deliveryAreaId = isset($delivery['area_id']) ? (int) $delivery['area_id'] : null;
+            $fulfilment = ($delivery['fulfilment'] ?? 'delivery') === 'pickup' ? 'pickup' : 'delivery';
             $now = date('Y-m-d H:i:s');
 
-            $sql = "INSERT INTO cc_orders
+            $sql = "INSERT INTO hm_orders
                     (
                         customer_id,
                         invoice_no,
                         order_date,
                         order_status,
+                        fulfilment,
                         delivery_name,
                         delivery_phone,
                         delivery_city,
@@ -61,21 +68,24 @@ class OrderClass extends Database
                         delivery_notes,
                         subtotal,
                         delivery_fee,
+                        promo_code,
+                        discount_amount,
                         total_amount,
                         payment_status,
                         delivery_area_id,
                         status_updated_at
                     )
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
             $stmt = $this->conn->prepare($sql);
 
             $stmt->bind_param(
-                "iisssssssdddsis",
+                "iissssssssddsddsis",
                 $customerId,
                 $invoiceNo,
                 $orderDate,
                 $orderStatus,
+                $fulfilment,
                 $deliveryName,
                 $deliveryPhone,
                 $deliveryCity,
@@ -83,6 +93,8 @@ class OrderClass extends Database
                 $notes,
                 $subtotal,
                 $deliveryFee,
+                $promoCode,
+                $discount,
                 $total,
                 $paymentStatus,
                 $deliveryAreaId,
@@ -98,15 +110,15 @@ class OrderClass extends Database
 
             // Use the order ID as the invoice number.
             $stmt = $this->conn->prepare(
-                "UPDATE cc_orders SET invoice_no = ? WHERE order_id = ?"
+                "UPDATE hm_orders SET invoice_no = ? WHERE order_id = ?"
             );
             $stmt->bind_param("ii", $orderId, $orderId);
             $stmt->execute();
             $stmt->close();
 
             // Each line keeps the chosen size and the price paid for it.
-            $detailSql = "INSERT INTO cc_orderdetails (order_id, product_id, size_id, qty, unit_price)
-                          VALUES (?, ?, ?, ?, ?)";
+            $detailSql = "INSERT INTO hm_orderdetails (order_id, product_id, size_id, product_title, option_label, qty, unit_price)
+                          VALUES (?, ?, ?, ?, ?, ?, ?)";
             $detailStmt = $this->conn->prepare($detailSql);
 
             foreach ($items as $item) {
@@ -114,8 +126,10 @@ class OrderClass extends Database
                 $sizeId = (int) ($item['size_id'] ?? 0);
                 $qty = (int) $item['qty'];
                 $unitPrice = (float) $item['product_price'];
+                $title = (string) ($item['product_title'] ?? '');
+                $option = !empty($item['size_name']) ? (string) $item['size_name'] : null;
 
-                $detailStmt->bind_param("iiiid", $orderId, $productId, $sizeId, $qty, $unitPrice);
+                $detailStmt->bind_param("iiissid", $orderId, $productId, $sizeId, $title, $option, $qty, $unitPrice);
 
                 if (!$detailStmt->execute()) {
                     throw new Exception('Could not save an order item.');
@@ -123,6 +137,8 @@ class OrderClass extends Database
             }
 
             $detailStmt->close();
+
+            $this->logStatus($orderId, 'pending');
 
             $this->conn->commit();
 
@@ -139,7 +155,7 @@ class OrderClass extends Database
     /** One order by ID, or false. */
     public function getOrderById($orderId)
     {
-        $sql = "SELECT * FROM cc_orders WHERE order_id = ? LIMIT 1";
+        $sql = "SELECT * FROM hm_orders WHERE order_id = ? LIMIT 1";
 
         $stmt = $this->conn->prepare($sql);
         $stmt->bind_param("i", $orderId);
@@ -164,8 +180,8 @@ class OrderClass extends Database
                     c.customer_name,
                     c.customer_email,
                     c.customer_contact
-                FROM cc_orders AS o
-                INNER JOIN cc_customer AS c
+                FROM hm_orders AS o
+                INNER JOIN hm_customer AS c
                     ON o.customer_id = c.customer_id
                 ORDER BY o.order_id DESC";
 
@@ -182,7 +198,7 @@ class OrderClass extends Database
     /** All orders, including unpaid ones, for the admin dashboard. */
     public function getOrderCount()
     {
-        $sql = "SELECT COUNT(*) AS total FROM cc_orders";
+        $sql = "SELECT COUNT(*) AS total FROM hm_orders";
         $stmt = $this->conn->prepare($sql);
         $stmt->execute();
 
@@ -197,7 +213,7 @@ class OrderClass extends Database
     public function getPaidOrderCount()
     {
         $sql = "SELECT COUNT(*) AS total
-                FROM cc_orders
+                FROM hm_orders
                 WHERE payment_status = 'paid'";
 
         $stmt = $this->conn->prepare($sql);
@@ -222,8 +238,8 @@ class OrderClass extends Database
                     c.customer_contact,
                     c.customer_city AS customer_city,
                     c.customer_status
-                FROM cc_orders AS o
-                INNER JOIN cc_customer AS c
+                FROM hm_orders AS o
+                INNER JOIN hm_customer AS c
                     ON o.customer_id = c.customer_id
                 WHERE o.order_id = ?
                 LIMIT 1";
@@ -245,7 +261,7 @@ class OrderClass extends Database
     public function getOrderForCustomer($orderId, $customerId)
     {
         $sql = "SELECT *
-                FROM cc_orders
+                FROM hm_orders
                 WHERE order_id = ? AND customer_id = ?
                 LIMIT 1";
 
@@ -266,7 +282,7 @@ class OrderClass extends Database
     public function getOrderByReference($reference)
     {
         $sql = "SELECT *
-                FROM cc_orders
+                FROM hm_orders
                 WHERE payment_reference = ?
                 LIMIT 1";
 
@@ -290,14 +306,15 @@ class OrderClass extends Database
                     orderdetails.product_id,
                     orderdetails.size_id,
                     orderdetails.qty,
-                    products.product_title,
+                    COALESCE(orderdetails.product_title, products.product_title) AS product_title,
                     COALESCE(orderdetails.unit_price, products.product_price) AS product_price,
                     products.product_image,
-                    sizes.size_name
-                FROM cc_orderdetails orderdetails
-                INNER JOIN cc_products products
+                    COALESCE(orderdetails.option_label, sizes.size_name) AS size_name,
+                    sizes.option_type
+                FROM hm_orderdetails orderdetails
+                LEFT JOIN hm_products products
                     ON orderdetails.product_id = products.product_id
-                LEFT JOIN cc_product_sizes sizes
+                LEFT JOIN hm_product_sizes sizes
                     ON sizes.size_id = orderdetails.size_id
                 WHERE orderdetails.order_id = ?";
 
@@ -319,7 +336,7 @@ class OrderClass extends Database
     /** Saves the Paystack reference as soon as the order is created. */
     public function setPaymentReference($orderId, $reference)
     {
-        $sql = "UPDATE cc_orders
+        $sql = "UPDATE hm_orders
                 SET payment_reference = ?
                 WHERE order_id = ?";
 
@@ -367,7 +384,7 @@ class OrderClass extends Database
 
         try {
             $stmt = $this->conn->prepare(
-                "UPDATE cc_orders
+                "UPDATE hm_orders
                  SET payment_status = 'paid',
                      order_status = 'paid',
                      paid_at = ?,
@@ -384,7 +401,9 @@ class OrderClass extends Database
                 return 'already';
             }
 
-            $sql = "INSERT INTO cc_payment
+            $this->logStatus($orderId, 'paid', $paidAt);
+
+            $sql = "INSERT INTO hm_payment
                     (
                         amt,
                         customer_id,
@@ -458,7 +477,7 @@ class OrderClass extends Database
 
         try {
             $stmt = $this->conn->prepare(
-                "UPDATE cc_orders
+                "UPDATE hm_orders
                  SET payment_status = 'failed',
                      order_status = 'failed',
                      status_updated_at = NOW()
@@ -466,9 +485,14 @@ class OrderClass extends Database
             );
             $stmt->bind_param("i", $orderId);
             $stmt->execute();
+            $failedNow = $stmt->affected_rows === 1 && $order['order_status'] !== 'failed';
             $stmt->close();
 
-            $sql = "INSERT INTO cc_payment
+            if ($failedNow) {
+                $this->logStatus($orderId, 'failed');
+            }
+
+            $sql = "INSERT INTO hm_payment
                     (
                         amt,
                         customer_id,
@@ -509,13 +533,137 @@ class OrderClass extends Database
     }
 
 
+    /**
+     * Closes checkouts that were never paid: orders still awaiting payment after
+     * $hours (MoMo orders: $momoHours) become "Payment not completed". A Paystack
+     * payment that still arrives later (webhook) is recorded as normal. MoMo
+     * orders the customer has sent details for wait for the admin instead.
+     * Returns the IDs of the orders closed.
+     */
+    public function expirePending($hours, $momoHours)
+    {
+        $hours = max(1, (int) $hours);
+        $momoHours = max(1, (int) $momoHours);
+        $stmt = $this->conn->prepare(
+            "SELECT order_id FROM hm_orders
+             WHERE order_status = 'pending' AND payment_status NOT IN ('paid', 'submitted')
+               AND created_at < (NOW() - INTERVAL IF(payment_method = 'momo', ?, ?) HOUR)"
+        );
+        $stmt->bind_param("ii", $momoHours, $hours);
+        $stmt->execute();
+        $ids = array_column($stmt->get_result()->fetch_all(MYSQLI_ASSOC), 'order_id');
+        $stmt->close();
+
+        $closed = [];
+        $update = $this->conn->prepare(
+            "UPDATE hm_orders SET order_status = 'failed', payment_status = 'failed', status_updated_at = NOW()
+             WHERE order_id = ? AND order_status = 'pending' AND payment_status NOT IN ('paid', 'submitted')"
+        );
+        foreach ($ids as $id) {
+            $id = (int) $id;
+            $update->bind_param("i", $id);
+            $update->execute();
+            if ($update->affected_rows === 1) {
+                $this->logStatus($id, 'failed');
+                $closed[] = $id;
+            }
+        }
+        $update->close();
+
+        return $closed;
+    }
+
+    /* ---------- Pay with MoMo directly ---------- */
+
+    /** Marks a new order as paid by MoMo directly, with its reference. */
+    public function setMomoMethod($orderId, $reference)
+    {
+        $stmt = $this->conn->prepare(
+            "UPDATE hm_orders SET payment_method = 'momo', payment_reference = ? WHERE order_id = ?"
+        );
+        $stmt->bind_param("si", $reference, $orderId);
+        $ok = $stmt->execute();
+        $stmt->close();
+        return $ok;
+    }
+
+    /**
+     * Saves the transaction ID and number the customer paid from.
+     * Returns 'ok', 'duplicate' (that ID is already on another order) or false.
+     */
+    public function submitMomo($orderId, $customerId, $txnId, $payerPhone)
+    {
+        $stmt = $this->conn->prepare(
+            "UPDATE hm_orders
+             SET momo_txn_id = ?, momo_payer_phone = ?, momo_submitted_at = NOW(), payment_status = 'submitted'
+             WHERE order_id = ? AND customer_id = ? AND payment_method = 'momo'
+               AND order_status = 'pending' AND payment_status = 'pending'"
+        );
+        $stmt->bind_param("ssii", $txnId, $payerPhone, $orderId, $customerId);
+        try {
+            $stmt->execute();
+        } catch (mysqli_sql_exception $e) {
+            $stmt->close();
+            return $e->getCode() === 1062 ? 'duplicate' : false;
+        }
+        if ($stmt->errno === 1062) {
+            $stmt->close();
+            return 'duplicate';
+        }
+        $ok = $stmt->affected_rows === 1;
+        $stmt->close();
+        return $ok ? 'ok' : false;
+    }
+
+    /** True when another order already uses this MoMo transaction ID. */
+    public function momoTxnUsed($txnId, $exceptOrderId = 0)
+    {
+        $stmt = $this->conn->prepare("SELECT 1 FROM hm_orders WHERE momo_txn_id = ? AND order_id <> ?");
+        $stmt->bind_param("si", $txnId, $exceptOrderId);
+        $stmt->execute();
+        $used = (bool) $stmt->get_result()->fetch_row();
+        $stmt->close();
+        return $used;
+    }
+
+    /**
+     * The admin found no matching payment: the order goes back to awaiting
+     * payment and the customer can send the details again.
+     */
+    public function rejectMomo($orderId)
+    {
+        $stmt = $this->conn->prepare(
+            "UPDATE hm_orders
+             SET payment_status = 'pending', momo_txn_id = NULL, momo_payer_phone = NULL, momo_submitted_at = NULL
+             WHERE order_id = ? AND payment_method = 'momo' AND order_status = 'pending' AND payment_status = 'submitted'"
+        );
+        $stmt->bind_param("i", $orderId);
+        $stmt->execute();
+        $ok = $stmt->affected_rows === 1;
+        $stmt->close();
+        return $ok;
+    }
+
+    /** MoMo orders whose customer has sent payment details, oldest first. */
+    public function getMomoToConfirm()
+    {
+        $result = $this->conn->query(
+            "SELECT o.*, c.customer_name, c.customer_email
+             FROM hm_orders o
+             INNER JOIN hm_customer c ON c.customer_id = o.customer_id
+             WHERE o.payment_method = 'momo' AND o.order_status = 'pending' AND o.payment_status = 'submitted'
+             ORDER BY o.momo_submitted_at"
+        );
+        return $result->fetch_all(MYSQLI_ASSOC);
+    }
+
     /** A customer's orders, newest first, with the number of items in each. */
     public function getOrdersForCustomer($customerId)
     {
         $stmt = $this->conn->prepare(
             "SELECT o.*,
-                    (SELECT COALESCE(SUM(d.qty), 0) FROM cc_orderdetails d WHERE d.order_id = o.order_id) AS item_count
-             FROM cc_orders o
+                    (SELECT COALESCE(SUM(d.qty), 0) FROM hm_orderdetails d WHERE d.order_id = o.order_id) AS item_count
+             FROM hm_orders o
              WHERE o.customer_id = ?
              ORDER BY o.order_id DESC"
         );
@@ -529,7 +677,7 @@ class OrderClass extends Database
 
     /* ---------- Order status ---------- */
 
-    /** Changes an order's status. Only the moves in CC_ORDER_NEXT_STATUSES are allowed. */
+    /** Changes an order's status. Only the moves hm_order_next_statuses() allows for this order are accepted. */
     public function updateStatus($orderId, $newStatus)
     {
         $order = $this->getOrderById($orderId);
@@ -538,12 +686,12 @@ class OrderClass extends Database
         }
 
         $current = $order['order_status'];
-        if (!in_array($newStatus, CC_ORDER_NEXT_STATUSES[$current] ?? [], true)) {
+        if (!in_array($newStatus, hm_order_next_statuses($order), true)) {
             return false;
         }
 
         $stmt = $this->conn->prepare(
-            "UPDATE cc_orders SET order_status = ?, status_updated_at = NOW()
+            "UPDATE hm_orders SET order_status = ?, status_updated_at = NOW()
              WHERE order_id = ? AND order_status = ?"
         );
         $stmt->bind_param("sis", $newStatus, $orderId, $current);
@@ -551,6 +699,39 @@ class OrderClass extends Database
         $changed = $stmt->affected_rows === 1;
         $stmt->close();
 
+        if ($changed) {
+            $this->logStatus($orderId, $newStatus);
+        }
+
         return $changed;
+    }
+
+    /* ---------- Status history ---------- */
+
+    /** Records that an order reached a status (shown as its progress to the customer). */
+    public function logStatus($orderId, $status, $when = null)
+    {
+        $when = $when ?: date('Y-m-d H:i:s');
+        $stmt = $this->conn->prepare(
+            "INSERT INTO hm_order_status_history (order_id, status, changed_at) VALUES (?, ?, ?)"
+        );
+        $orderId = (int) $orderId;
+        $stmt->bind_param("iss", $orderId, $status, $when);
+        $stmt->execute();
+        $stmt->close();
+    }
+
+    /** Every status the order passed through, oldest first. */
+    public function getStatusHistory($orderId)
+    {
+        $stmt = $this->conn->prepare(
+            "SELECT status, changed_at FROM hm_order_status_history WHERE order_id = ? ORDER BY changed_at, history_id"
+        );
+        $orderId = (int) $orderId;
+        $stmt->bind_param("i", $orderId);
+        $stmt->execute();
+        $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        $stmt->close();
+        return $rows;
     }
 }

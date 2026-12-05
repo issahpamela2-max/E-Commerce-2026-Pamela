@@ -1,28 +1,28 @@
 <?php
 
 /*
- * Checks shared by sign up, account settings, booking and checkout.
+ * Checks shared by sign up, account settings, checkout and the custom request form.
  * Each function returns an error message, or '' when the value is fine.
  * The actions in actions/ load this file directly before saving anything.
  */
 
-/* Keep sign-ups to the providers we expect, plus Ghanaian school addresses. */
-const CC_ALLOWED_EMAIL_DOMAINS = [
-    'gmail.com',
-    'outlook.com',
-    'hotmail.com',
-    'yahoo.com',
-    'icloud.com',
-    'live.com',
-    'protonmail.com',
-    'aol.com',
-    'mail.com',
-    'zoho.com',
+/* Common misspellings of big email providers, caught before an account is made
+   with an address that can never receive the order emails. */
+const HM_EMAIL_TYPOS = [
+    'gmial.com' => 'gmail.com', 'gamil.com' => 'gmail.com', 'gmai.com' => 'gmail.com', 'gmail.co' => 'gmail.com',
+    'gmail.con' => 'gmail.com', 'gnail.com' => 'gmail.com', 'yahoo.con' => 'yahoo.com', 'yaho.com' => 'yahoo.com',
+    'hotmial.com' => 'hotmail.com', 'outlook.con' => 'outlook.com', 'icloud.con' => 'icloud.com',
+];
+
+/* Ghana's 16 regions, chosen on the sign-up and account forms. */
+const HM_GHANA_REGIONS = [
+    'Ahafo', 'Ashanti', 'Bono', 'Bono East', 'Central', 'Eastern', 'Greater Accra', 'North East',
+    'Northern', 'Oti', 'Savannah', 'Upper East', 'Upper West', 'Volta', 'Western', 'Western North',
 ];
 
 /* ---------- Name and email ---------- */
 
-function cc_check_name($name)
+function hm_check_name($name)
 {
     $name = trim((string) $name);
 
@@ -39,7 +39,7 @@ function cc_check_name($name)
     return '';
 }
 
-function cc_check_email($email)
+function hm_check_email($email)
 {
     $email = trim((string) $email);
 
@@ -50,18 +50,41 @@ function cc_check_email($email)
         return 'Enter a valid email address.';
     }
 
+    // Any real address is welcome (personal, work or school); only obvious typos are stopped.
     $domain = strtolower(substr(strrchr($email, '@'), 1));
-    // School addresses can be on their own domain, hence the .edu.gh exception.
-    if (!in_array($domain, CC_ALLOWED_EMAIL_DOMAINS, true) && !str_ends_with($domain, '.edu.gh')) {
-        return 'Use a common email provider (such as Gmail, Outlook or Yahoo) or a school address ending in .edu.gh.';
+    if (strpos($domain, '.') === false) {
+        return 'Enter a valid email address.';
+    }
+    if (isset(HM_EMAIL_TYPOS[$domain])) {
+        return 'Did you mean ' . substr($email, 0, strrpos($email, '@') + 1) . HM_EMAIL_TYPOS[$domain] . '? Please check your email address.';
     }
     return '';
+}
+
+/* ---------- Region and town ---------- */
+
+function hm_check_region($region)
+{
+    return in_array((string) $region, HM_GHANA_REGIONS, true) ? '' : 'Choose your region.';
+}
+
+/** Town or area is optional; when given it must be a short place name. */
+function hm_check_town($town)
+{
+    $town = trim((string) $town);
+    if ($town === '') {
+        return '';
+    }
+    if (mb_strlen($town) > 80) {
+        return 'Use 80 characters or fewer for your town or area.';
+    }
+    return preg_match("/^[\p{L}\p{N}][\p{L}\p{N} ,.'\-\/]*$/u", $town) ? '' : 'Use letters, numbers, spaces and commas only.';
 }
 
 /* ---------- Passwords ---------- */
 
 /** Password rules, also listed on the sign up and change password forms. */
-function cc_check_password($password)
+function hm_check_password($password)
 {
     $password = (string) $password;
 
@@ -88,7 +111,7 @@ function cc_check_password($password)
  * Everything is stored in that one format so accounts, orders and reminders
  * all hold the same number.
  */
-function cc_normalise_phone($phone)
+function hm_normalise_phone($phone)
 {
     $digits = preg_replace('/[\s\-().]/', '', (string) $phone);
 
@@ -102,12 +125,12 @@ function cc_normalise_phone($phone)
     return false;
 }
 
-function cc_check_phone($phone)
+function hm_check_phone($phone)
 {
     if (trim((string) $phone) === '') {
         return 'Enter your phone number.';
     }
-    if (cc_normalise_phone($phone) === false) {
+    if (hm_normalise_phone($phone) === false) {
         return 'Enter a Ghana number: 10 digits starting with 0 (for example 024 123 4567), or +233 and 9 digits.';
     }
     return '';

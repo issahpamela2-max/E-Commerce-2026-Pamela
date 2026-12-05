@@ -5,60 +5,63 @@ require_once __DIR__ . '/../core/core.php';
 
 // Already have an account? Go to their dashboard instead.
 if (is_logged_in()) {
-    redirect(cc_home_for_role());
+    redirect(hm_home_for_role());
 }
 
 $pageTitle = 'Create an account';
 require_once __DIR__ . '/layout/header.php';
 ?>
 
-<main class="cc-auth">
-    <div class="cc-auth-card cc-auth-card--wide">
-        <a class="cc-back" href="<?php echo BASE_URL; ?>index.php" data-back>Back</a>
+<main class="hm-auth au-split" id="main-content">
+    <?php require __DIR__ . '/layout/auth_aside.php'; ?>
+    <div class="hm-auth-card hm-auth-card--wide">
+        <a class="hm-back" href="<?php echo BASE_URL; ?>index.php" data-back>Back</a>
 
         <h1>Create an account</h1>
-        <p class="cc-auth-lead">Save your cart, check out faster and keep track of your orders.</p>
+        <p class="hm-auth-lead">Save your cart, check out faster and keep track of your orders.</p>
+
+        <?php require __DIR__ . '/layout/google_button.php'; ?>
 
         <?php /* register_action.php creates the account and signs the new customer in. */ ?>
         <form
             id="register-form"
-            class="cc-form"
+            class="hm-form"
             action="<?php echo BASE_URL; ?>actions/register_action.php"
             method="POST"
             data-ajax
             novalidate
         >
-            <?php echo cc_csrf_field(); ?>
-            <div class="cc-form-alert" role="alert" hidden></div>
+            <?php echo hm_csrf_field(); ?>
+            <div class="hm-form-alert" role="alert" hidden></div>
 
-            <div class="cc-field">
+            <div class="hm-field">
                 <label for="name">Full name</label>
-                <input type="text" id="name" name="name" value="<?php echo e(cc_old('name')); ?>" autocomplete="name" maxlength="100" required>
-                <span class="cc-field-error" data-error-for="name"></span>
+                <input type="text" id="name" name="name" value="<?php echo e(hm_old('name')); ?>" autocomplete="name" maxlength="100" required>
+                <span class="hm-field-error" data-error-for="name"></span>
             </div>
 
-            <div class="cc-field">
+            <div class="hm-field">
                 <label for="email">Email address</label>
-                <input type="email" id="email" name="email" value="<?php echo e(cc_old('email')); ?>" autocomplete="email" maxlength="100" required>
-                <span class="cc-field-error" data-error-for="email"></span>
+                <input type="email" id="email" name="email" value="<?php echo e(hm_old('email')); ?>" autocomplete="email" maxlength="100" required>
+                <span class="hm-field-error" data-error-for="email"></span>
             </div>
 
-            <div class="cc-form-row">
-                <div class="cc-field">
+            <div class="hm-form-row">
+                <div class="hm-field">
                     <label for="pass">Password</label>
                     <input type="password" id="pass" name="pass" autocomplete="new-password" required data-password-rules="register-rules">
-                    <span class="cc-field-error" data-error-for="pass"></span>
+                    <span class="hm-field-error" data-error-for="pass"></span>
                 </div>
 
-                <div class="cc-field">
+                <div class="hm-field">
                     <label for="pass_confirm">Confirm password</label>
                     <input type="password" id="pass_confirm" name="pass_confirm" autocomplete="new-password" required data-match="pass">
-                    <span class="cc-field-error" data-error-for="pass_confirm"></span>
+                    <span class="hm-field-error" data-error-for="pass_confirm"></span>
                 </div>
             </div>
 
             <?php /* validate.js ticks these off as the password is typed; the action checks them too. */ ?>
-            <ul class="cc-password-rules" id="register-rules" aria-label="Password rules">
+            <ul class="hm-password-rules" id="register-rules" aria-label="Password rules">
                 <li data-rule="length">At least 8 characters</li>
                 <li data-rule="upper">An uppercase letter</li>
                 <li data-rule="lower">A lowercase letter</li>
@@ -66,43 +69,55 @@ require_once __DIR__ . '/layout/header.php';
                 <li data-rule="symbol">A symbol, such as ! or @</li>
             </ul>
 
-            <div class="cc-form-row">
-                <div class="cc-field">
+            <div class="hm-form-row">
+                <div class="hm-field">
                     <label for="contact">Phone number</label>
-                    <input type="tel" id="contact" name="contact" value="<?php echo e(cc_old('contact')); ?>" autocomplete="tel" placeholder="024 123 4567" required>
-                    <span class="cc-field-error" data-error-for="contact"></span>
+                    <input type="tel" id="contact" name="contact" value="<?php echo e(hm_old('contact')); ?>" autocomplete="tel" placeholder="024 123 4567" required>
+                    <span class="hm-field-error" data-error-for="contact"></span>
                 </div>
 
-                <div class="cc-field">
-                    <span class="cc-label">Country</span>
-                    <div class="cc-fixed-value">Ghana</div>
+                <div class="hm-field">
+                    <label for="region">Region</label>
+                    <select id="region" name="region" required autocomplete="address-level1">
+                        <option value="">Choose your region</option>
+                        <?php foreach (HM_GHANA_REGIONS as $regionName): ?>
+                            <option value="<?php echo e($regionName); ?>" <?php echo hm_old('region') === $regionName ? 'selected' : ''; ?>><?php echo e($regionName); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <span class="hm-field-error" data-error-for="region"></span>
                 </div>
             </div>
 
-            <div class="cc-field">
-                <label class="cc-check">
+            <div class="hm-field">
+                <label for="city">Town or area <small>(optional)</small></label>
+                <input type="text" id="city" name="city" value="<?php echo e(hm_old('city')); ?>" maxlength="80" autocomplete="address-level2" placeholder="e.g. Obuasi, Adum or East Legon">
+                <span class="hm-field-error" data-error-for="city"></span>
+            </div>
+
+            <div class="hm-field">
+                <label class="hm-check">
                     <input type="checkbox" name="agree" value="1" required>
                     <span>
                         I accept the
-                        <a class="cc-link" href="<?php echo BASE_URL; ?>views/pages/terms.php" target="_blank" rel="noopener">terms of use</a>
+                        <a class="hm-link" href="<?php echo BASE_URL; ?>views/pages/terms.php" target="_blank" rel="noopener">terms of use</a>
                         and the
-                        <a class="cc-link" href="<?php echo BASE_URL; ?>views/pages/privacy.php" target="_blank" rel="noopener">privacy policy</a>.
+                        <a class="hm-link" href="<?php echo BASE_URL; ?>views/pages/privacy.php" target="_blank" rel="noopener">privacy policy</a>.
                     </span>
                 </label>
-                <span class="cc-field-error" data-error-for="agree"></span>
+                <span class="hm-field-error" data-error-for="agree"></span>
             </div>
 
-            <button type="submit" class="cc-button" data-busy="Creating your account...">Create account</button>
+            <button type="submit" class="hm-button" data-busy="Creating your account...">Create account</button>
         </form>
 
-        <p class="cc-auth-switch">
+        <p class="hm-auth-switch">
             Already have an account?
-            <a class="cc-link" href="<?php echo BASE_URL; ?>views/login.php">Sign in</a>
+            <a class="hm-link" href="<?php echo BASE_URL; ?>views/login.php">Sign in</a>
         </p>
     </div>
 </main>
 
 <script src="<?php echo BASE_URL; ?>js/validate.js?v=20261122"></script>
 <?php
-cc_forget_old();
+hm_forget_old();
 require_once __DIR__ . '/layout/footer.php';

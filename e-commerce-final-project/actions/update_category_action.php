@@ -1,4 +1,3 @@
-
 <?php
 
 require_once __DIR__ . '/../core/core.php';
@@ -92,6 +91,11 @@ $result = $controller->updateCategory(
 );
 
 if ($result) {
+    $displayError = $controller->saveCategoryDisplayFromPost($categoryId, $_POST, $_FILES);
+    if ($displayError !== '') {
+        $_SESSION['error'] = $displayError;
+        redirect($formUrl);
+    }
     $_SESSION['success'] = 'Category updated.';
 } else {
     $_SESSION['error'] = 'Failed to update category.';

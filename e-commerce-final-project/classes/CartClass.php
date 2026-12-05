@@ -29,7 +29,7 @@ class CartClass extends Database
     public function isInCart($product_id, $customer_id, $size_id = 0)
     {
         $sql = "SELECT 1
-                FROM cc_cart cart
+                FROM hm_cart cart
                 WHERE p_id = ? AND c_id = ? AND size_id = ?
                 LIMIT 1";
 
@@ -53,7 +53,7 @@ class CartClass extends Database
 
         // The unique key on (c_id, p_id, size_id) turns a repeat add into an
         // extra quantity instead of a second line.
-        $sql = "INSERT INTO cc_cart (c_id, p_id, size_id, qty)
+        $sql = "INSERT INTO hm_cart (c_id, p_id, size_id, qty)
                 VALUES (?, ?, ?, ?)
                 ON DUPLICATE KEY UPDATE qty = qty + VALUES(qty)";
 
@@ -75,13 +75,15 @@ class CartClass extends Database
                        products.product_title,
                        COALESCE(pso.price, products.product_price) AS product_price,
                        products.product_image,
-                       sizes.size_name
-                FROM cc_cart cart
-                INNER JOIN cc_products products
+                       products.origin,
+                       sizes.size_name,
+                       sizes.option_type
+                FROM hm_cart cart
+                INNER JOIN hm_products products
                     ON cart.p_id = products.product_id
-                LEFT JOIN cc_product_size_options pso
+                LEFT JOIN hm_product_size_options pso
                     ON pso.product_id = cart.p_id AND pso.size_id = cart.size_id
-                LEFT JOIN cc_product_sizes sizes
+                LEFT JOIN hm_product_sizes sizes
                     ON sizes.size_id = cart.size_id
                 WHERE cart.c_id = ?
                 ORDER BY products.product_title, product_price";
@@ -102,7 +104,7 @@ class CartClass extends Database
     public function getCartCount($customer_id)
     {
         $sql = "SELECT COALESCE(SUM(qty), 0) AS total_items
-                FROM cc_cart
+                FROM hm_cart
                 WHERE c_id = ?";
 
         $stmt = $this->conn->prepare($sql);
@@ -134,7 +136,7 @@ class CartClass extends Database
             return false;
         }
 
-        $sql = "UPDATE cc_cart
+        $sql = "UPDATE hm_cart
                 SET qty = ?
                 WHERE p_id = ? AND c_id = ? AND size_id = ?";
 
@@ -151,7 +153,7 @@ class CartClass extends Database
     // Remove every item from the customer's cart (used after payment).
     public function clearCart($customer_id)
     {
-        $sql = "DELETE FROM cc_cart WHERE c_id = ?";
+        $sql = "DELETE FROM hm_cart WHERE c_id = ?";
 
         $stmt = $this->conn->prepare($sql);
         $stmt->bind_param("i", $customer_id);
@@ -165,7 +167,7 @@ class CartClass extends Database
     // Remove one cart line.
     public function removeFromCart($product_id, $customer_id, $size_id = 0)
     {
-        $sql = "DELETE FROM cc_cart
+        $sql = "DELETE FROM hm_cart
                 WHERE p_id = ? AND c_id = ? AND size_id = ?";
 
         $size_id = (int) $size_id;

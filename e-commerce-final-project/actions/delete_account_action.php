@@ -21,20 +21,20 @@ $controller = new CustomerController();
 $password = (string) ($_POST['current_password'] ?? '');
 
 if ($password === '' || !$controller->passwordMatches($customerId, $password)) {
-    cc_form_error('', ['current_password' => 'Your password is incorrect.'], $page);
+    hm_form_error('', ['current_password' => 'Your password is incorrect.'], $page);
 }
 
 // Don't let an account disappear while its order is still being delivered.
 if ($controller->countOrdersInProgress($customerId) > 0) {
-    cc_form_error('You have an order on the way. You can close your account once it has been delivered.', [], $page);
+    hm_form_error('You have an order on the way. You can close your account once it has been delivered.', [], $page);
 }
 
 if (!$controller->closeAccount($customerId)) {
-    cc_form_error('We could not close your account. Please try again or contact us.', [], $page);
+    hm_form_error('We could not close your account. Please try again or contact us.', [], $page);
 }
 
 // Clear the session so the closed account can't be used any more.
 $_SESSION = [];
 session_regenerate_id(true);
 
-cc_form_success(BASE_URL . 'index.php', 'Your account has been closed.');
+hm_form_success(BASE_URL . 'index.php', 'Your account has been closed.');

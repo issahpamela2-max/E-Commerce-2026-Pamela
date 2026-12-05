@@ -5,46 +5,47 @@ require_once __DIR__ . '/../core/core.php';
 
 // Already signed in? Go straight to their dashboard.
 if (is_logged_in()) {
-    redirect(cc_home_for_role());
+    redirect(hm_home_for_role());
 }
 
 $pageTitle = 'Reset your password';
 require_once __DIR__ . '/layout/header.php';
 ?>
 
-<main class="cc-auth">
-    <div class="cc-auth-card">
-        <a class="cc-back" href="<?php echo BASE_URL; ?>views/login.php" data-back>Back</a>
+<main class="hm-auth au-split" id="main-content">
+    <?php require __DIR__ . '/layout/auth_aside.php'; ?>
+    <div class="hm-auth-card">
+        <a class="hm-back" href="<?php echo BASE_URL; ?>views/login.php" data-back>Back</a>
 
         <h1>Reset your password</h1>
-        <p class="cc-auth-lead">Enter the email address of your account and we will send you a link to choose a new password.</p>
+        <p class="hm-auth-lead">Enter the email address of your account and we will send you a link to choose a new password.</p>
 
         <?php /* The action emails a one-hour link; it replies the same way even for an unknown address. */ ?>
         <form
-            class="cc-form"
+            class="hm-form"
             action="<?php echo BASE_URL; ?>actions/forgot_password_action.php"
             method="POST"
             data-ajax
             novalidate
         >
-            <?php echo cc_csrf_field(); ?>
-            <div class="cc-form-alert" role="alert" hidden></div>
+            <?php echo hm_csrf_field(); ?>
+            <div class="hm-form-alert" role="alert" hidden></div>
 
-            <div class="cc-field">
+            <div class="hm-field">
                 <label for="email">Email address</label>
-                <input type="email" id="email" name="email" value="<?php echo e(cc_old('email')); ?>" autocomplete="email" required>
+                <input type="email" id="email" name="email" value="<?php echo e(hm_old('email')); ?>" autocomplete="email" required>
             </div>
 
-            <button type="submit" class="cc-button" data-busy="Sending...">Send reset link</button>
+            <button type="submit" class="hm-button" data-busy="Sending...">Send reset link</button>
         </form>
 
-        <p class="cc-auth-switch">
+        <p class="hm-auth-switch">
             Remembered it?
-            <a class="cc-link" href="<?php echo BASE_URL; ?>views/login.php">Sign in</a>
+            <a class="hm-link" href="<?php echo BASE_URL; ?>views/login.php">Sign in</a>
         </p>
     </div>
 </main>
 
 <?php
-cc_forget_old();
+hm_forget_old();
 require_once __DIR__ . '/layout/footer.php';

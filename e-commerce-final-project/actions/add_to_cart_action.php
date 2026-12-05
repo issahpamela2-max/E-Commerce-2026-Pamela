@@ -54,7 +54,7 @@ if ($controller->lastMessage !== '') {
 }
 
 // Stay on the page the shopper was on, keeping the chosen size selected.
-$back = cc_back_url($productUrl);
+$back = hm_back_url($productUrl);
 if ($sizeId && strpos($back, 'single_product.php') !== false) {
     $back = preg_replace('/([?&])size=\d+/', '$1size=' . $sizeId, $back, 1, $replaced);
     if (!$replaced) {

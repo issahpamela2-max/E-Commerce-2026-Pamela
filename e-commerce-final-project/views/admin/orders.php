@@ -7,7 +7,11 @@ require_admin();
 /* Order list for admins; each row links through to the full order details. */
 
 $controller = new OrderController();
+// Checkouts left unpaid for a day are closed first, so the list only shows live orders.
+$controller->expireStalePending();
 $orders = $controller->getAllOrders();
+// "Pay with MoMo directly" payments the customer says they sent, waiting for a check.
+$momoToCheck = $controller->getMomoToConfirm();
 
 $pageTitle = 'Orders';
 require_once __DIR__ . '/../layout/admin_header.php';
@@ -16,9 +20,21 @@ require_once __DIR__ . '/../layout/admin_header.php';
 <div class="admin-page-header">
     <div>
         <h1>Orders</h1>
-        <p>Purchases placed on <?php echo e(CC_SITE_NAME); ?>.</p>
+        <p>Purchases placed on <?php echo e(HM_SITE_NAME); ?>.</p>
     </div>
 </div>
+
+<?php if ($momoToCheck): ?>
+    <section class="admin-card momo-admin-card">
+        <div class="admin-card-header">
+            <h2>MoMo payments to check (<?php echo count($momoToCheck); ?>)</h2>
+        </div>
+        <p class="admin-muted">Customers say they sent these to <?php echo e(momo_number_display()); ?>. Confirm each one only after you have seen it in the MoMo messages.</p>
+        <?php foreach ($momoToCheck as $momoOrder): ?>
+            <?php $momoBack = 'list'; require __DIR__ . '/../layout/admin_momo_check.php'; ?>
+        <?php endforeach; ?>
+    </section>
+<?php endif; ?>
 
 <section class="admin-card">
     <?php if (empty($orders)): ?>
@@ -50,7 +66,7 @@ require_once __DIR__ . '/../layout/admin_header.php';
                         }
                         ?>
                         <tr>
-                            <td><?php echo e(cc_order_number($order)); ?></td>
+                            <td><?php echo e(hm_order_number($order)); ?></td>
                             <td>
                                 <strong><?php echo htmlspecialchars($order['customer_name'] ?? ''); ?></strong>
                                 <br>
@@ -62,10 +78,11 @@ require_once __DIR__ . '/../layout/admin_header.php';
                             <td>GH₵<?php echo number_format((float) $order['total_amount'], 2); ?></td>
                             <td>
                                 <span class="admin-status <?php echo $badgeClass; ?>">
-                                    <?php echo htmlspecialchars($paymentStatus); ?>
+                                    <?php echo e($paymentStatus === 'submitted' ? 'to check' : $paymentStatus); ?>
                                 </span>
+                                <?php if (momo_is_order($order)): ?><br><small class="admin-muted">MoMo directly</small><?php endif; ?>
                             </td>
-                            <td><span class="<?php echo cc_order_status_class($order['order_status'] ?? ''); ?>"><?php echo e(cc_order_status_label($order['order_status'] ?? '')); ?></span></td>
+                            <td><span class="<?php echo hm_order_status_class($order['order_status'] ?? ''); ?>"><?php echo e(hm_order_status_label($order['order_status'] ?? '', $order)); ?></span></td>
                             <td>
                                 <a href="<?php echo BASE_URL; ?>views/admin/order_view.php?id=<?php echo (int) $order['order_id']; ?>">
                                     View

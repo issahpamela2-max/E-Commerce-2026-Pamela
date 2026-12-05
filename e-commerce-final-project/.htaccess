@@ -1,0 +1,12 @@
+# Site-wide web server rules (Apache). PHP adds the security headers itself
+# (core/security.php), so they also apply on servers that ignore this file.
+
+# No folder listings anywhere.
+Options -Indexes
+
+# Hidden files (.gitignore, .htaccess, .git) and files that are not web pages.
+<IfModule mod_authz_core.c>
+    <FilesMatch "^\.|\.(md|log|sql|sh|ini|bak|lock|json|dist)$">
+        Require all denied
+    </FilesMatch>
+</IfModule>

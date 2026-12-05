@@ -6,29 +6,32 @@ require_once __DIR__ . '/../../controllers/OrderController.php';
 
 require_customer();
 
-$orders = (new OrderController())->getOrdersForCustomer(get_customer_id());
+$accountOrders = new OrderController();
+$accountOrders->expireStalePending();
+$orders = $accountOrders->getOrdersForCustomer(get_customer_id());
 
 $pageTitle = 'My orders';
 require_once __DIR__ . '/../layout/header.php';
 ?>
 
-<main class="cc-account">
-    <a class="cc-back" href="<?php echo BASE_URL; ?>views/account/my_account.php">Back to my account</a>
+<main class="hm-account ac-shell" id="main-content">
+    <?php $accountPage = 'orders'; require __DIR__ . '/../layout/account_menu.php'; ?>
+    <div class="ac-content">
 
-    <div class="cc-account-head">
+    <div class="hm-account-head">
         <div>
             <h1>My orders</h1>
         </div>
     </div>
 
-    <section class="cc-panel">
+    <section class="hm-panel">
         <?php if (!$orders): ?>
-            <p class="cc-empty">You have not placed an order yet.</p>
-            <p><a class="cc-button cc-button--small" href="<?php echo BASE_URL; ?>views/shop.php">Start shopping</a></p>
+            <p class="hm-empty">You have not placed an order yet.</p>
+            <p><a class="hm-button hm-button--small" href="<?php echo BASE_URL; ?>views/shop.php">Start shopping</a></p>
         <?php else: ?>
             <?php /* Order numbers, status badges and money all come from the helpers in core/order_helpers.php. */ ?>
-            <div class="cc-table-wrap">
-                <table class="cc-table">
+            <div class="hm-table-wrap">
+                <table class="hm-table">
                     <thead>
                         <tr>
                             <th scope="col">Order</th>
@@ -43,12 +46,12 @@ require_once __DIR__ . '/../layout/header.php';
                         <?php foreach ($orders as $order): ?>
                             <?php $orderUrl = BASE_URL . 'views/account/order.php?id=' . (int) $order['order_id']; ?>
                             <tr>
-                                <td><a class="cc-link" href="<?php echo $orderUrl; ?>"><?php echo e(cc_order_number($order)); ?></a></td>
+                                <td><a class="hm-link" href="<?php echo $orderUrl; ?>"><?php echo e(hm_order_number($order)); ?></a></td>
                                 <td><?php echo e(date('j M Y', strtotime($order['order_date']))); ?></td>
                                 <td><?php echo (int) $order['item_count']; ?></td>
-                                <td><span class="<?php echo cc_order_status_class($order['order_status']); ?>"><?php echo e(cc_order_status_label($order['order_status'])); ?></span></td>
-                                <td class="is-right"><?php echo e(cc_money($order['total_amount'])); ?></td>
-                                <td class="is-right"><a class="cc-link" href="<?php echo $orderUrl; ?>">View</a></td>
+                                <td><span class="<?php echo hm_order_status_class($order['order_status']); ?>"><?php echo e(hm_order_status_label($order['order_status'], $order)); ?></span></td>
+                                <td class="is-right"><?php echo e(hm_money($order['total_amount'])); ?></td>
+                                <td class="is-right"><a class="hm-link" href="<?php echo $orderUrl; ?>">View</a></td>
                             </tr>
                         <?php endforeach; ?>
                     </tbody>
@@ -56,6 +59,7 @@ require_once __DIR__ . '/../layout/header.php';
             </div>
         <?php endif; ?>
     </section>
+    </div>
 </main>
 
 <?php require_once __DIR__ . '/../layout/footer.php'; ?>

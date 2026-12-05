@@ -32,7 +32,7 @@ if ($order['payment_status'] !== 'paid') {
 
 // These are the saved order lines. By now the cart has been emptied.
 $orderItems = $orderController->getOrderItems($orderId);
-$invoiceNumber = cc_order_number($order);
+$invoiceNumber = hm_order_number($order);
 
 $pageTitle = 'Order confirmed';
 require_once __DIR__ . '/layout/header.php';
@@ -40,9 +40,9 @@ require_once __DIR__ . '/layout/header.php';
 
 <main class="payment-result payment-success">
 
-    <div class="cc-page-nav">
-        <a class="cc-back" href="<?php echo BASE_URL; ?>index.php">Back to home</a>
-        <div class="cc-page-nav-links">
+    <div class="hm-page-nav">
+        <a class="hm-back" href="<?php echo BASE_URL; ?>index.php">Back to home</a>
+        <div class="hm-page-nav-links">
             <a href="<?php echo BASE_URL; ?>views/account/order.php?id=<?php echo (int) $orderId; ?>">View order</a>
         </div>
     </div>
@@ -109,7 +109,7 @@ require_once __DIR__ . '/layout/header.php';
                 <li>
                     <span>
                         <?php echo htmlspecialchars($item['product_title']); ?>
-                        <?php if (!empty($item['size_name'])): ?>(<?php echo htmlspecialchars(cc_size_label($item['size_name'])); ?>)<?php endif; ?>
+                        <?php if (!empty($item['size_name'])): ?>(<?php echo htmlspecialchars(hm_option_label($item)); ?>)<?php endif; ?>
                         &times; <?php echo (int) $item['qty']; ?>
                     </span>
 

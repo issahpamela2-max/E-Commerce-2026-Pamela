@@ -23,34 +23,39 @@ $pass = (string) ($_POST['pass'] ?? '');
 $passConfirm = (string) ($_POST['pass_confirm'] ?? '');
 $contact = (string) ($_POST['contact'] ?? '');
 $agreed = !empty($_POST['agree']);
+$region = (string) ($_POST['region'] ?? '');
+$town = trim(preg_replace('/\s+/', ' ', (string) ($_POST['city'] ?? '')));
 
 $errors = array_filter([
-    'name' => cc_check_name($name),
-    'email' => cc_check_email($email),
-    'pass' => cc_check_password($pass),
+    'name' => hm_check_name($name),
+    'email' => hm_check_email($email),
+    'pass' => hm_check_password($pass),
     'pass_confirm' => $passConfirm === '' ? 'Enter your password again.'
         : ($passConfirm !== $pass ? 'The two passwords do not match.' : ''),
-    'contact' => cc_check_phone($contact),
+    'contact' => hm_check_phone($contact),
+    'region' => hm_check_region($region),
+    'city' => hm_check_town($town),
     'agree' => $agreed ? '' : 'Please accept the terms of use and privacy policy.',
 ]);
 
 if ($errors) {
-    cc_form_error('Please check the highlighted fields.', $errors, $registerPage);
+    hm_form_error('Please check the highlighted fields.', $errors, $registerPage);
 }
 
 $result = (new CustomerController())->register([
     'name' => $name,
     'email' => $email,
     'pass' => $pass,
-    'city' => '',
-    'contact' => cc_normalise_phone($contact),
+    'region' => $region,
+    'city' => $town,
+    'contact' => hm_normalise_phone($contact),
 ]);
 
 if (!$result['success']) {
-    cc_form_error($result['error'], [], $registerPage);
+    hm_form_error($result['error'], [], $registerPage);
 }
 
-cc_sign_in($result['customer']);
+hm_sign_in($result['customer']);
 // Carry over anything added to the cart before signing up.
 (new CartController())->mergeGuestCartIntoCustomer((int) $result['customer']['customer_id']);
 
@@ -59,8 +64,8 @@ $redirectAfterLogin = $_SESSION['redirect_after_login'] ?? '';
 unset($_SESSION['redirect_after_login']);
 
 // Only an address on our own site is safe to follow.
-if ($redirectAfterLogin !== '' && strpos($redirectAfterLogin, BASE_URL) === 0) {
+if (hm_safe_local_url($redirectAfterLogin)) {
     $target = $redirectAfterLogin;
 }
 
-cc_form_success($target, 'Your account has been created. Welcome to ' . CC_SITE_NAME . '.');
+hm_form_success($target, 'Your account has been created. Welcome to ' . HM_SITE_NAME . '.');

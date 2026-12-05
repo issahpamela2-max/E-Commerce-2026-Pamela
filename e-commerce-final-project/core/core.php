@@ -9,10 +9,10 @@ date_default_timezone_set('Africa/Accra');
 
 // Base URL of the project, worked out from where the project
 // folder actually is, so it is correct on the laptop (XAMPP) and on the
-// school server whatever folder the site is uploaded to.
+// live server whatever folder the site is uploaded to.
 // It compares the file being run (for example .../furniture-store/views/shop.php)
 // with its web address (for example /~username/furniture-store/views/shop.php).
-function cc_detect_base_url()
+function hm_detect_base_url()
 {
     $normalise = function ($path) {
         return rtrim(str_replace('\\', '/', (string) $path), '/');
@@ -36,33 +36,37 @@ function cc_detect_base_url()
     return '/E-Commerce-2026-Pamela/e-commerce-final-project/';
 }
 
-define("BASE_URL", cc_detect_base_url());
+define("BASE_URL", hm_detect_base_url());
 
-/* True on the laptop (XAMPP), false on the school server. */
-define('CC_IS_LOCAL', in_array(
+/* True on the laptop (XAMPP), false on the live server. */
+define('HM_IS_LOCAL', in_array(
     strtolower(preg_replace('/:\d+$/', '', $_SERVER['HTTP_HOST'] ?? 'localhost')),
     ['localhost', '127.0.0.1', '::1'],
     true
 ));
 
-define('CC_IS_HTTPS', !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+define('HM_IS_HTTPS', !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+
+// Security headers (content security policy, no framing, ...) on every response.
+require_once __DIR__ . '/security.php';
+hm_send_security_headers();
 
 /* Signed-in people are signed out after this many seconds without activity. */
-const CC_IDLE_TIMEOUT = 1800;
+const HM_IDLE_TIMEOUT = 1800;
 
 /* ---------------------------------------------------------------------------
    Errors: shown on the laptop, logged (never shown) on the server.
    A failed query or crash shows a friendly error page instead of a blank page.
    ------------------------------------------------------------------------ */
 error_reporting(E_ALL);
-ini_set('display_errors', CC_IS_LOCAL ? '1' : '0');
+ini_set('display_errors', HM_IS_LOCAL ? '1' : '0');
 ini_set('log_errors', '1');
 
 // Database errors throw exceptions on every PHP version, so the laptop
-// behaves like the school server.
+// behaves like the live server.
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
-function cc_render_error_page($code)
+function hm_render_error_page($code)
 {
     if (!headers_sent()) {
         http_response_code($code);
@@ -78,13 +82,13 @@ function cc_render_error_page($code)
 set_exception_handler(function ($e) {
     error_log('Store error: ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
 
-    if (CC_IS_LOCAL) {
+    if (HM_IS_LOCAL) {
         echo '<pre style="padding:16px;white-space:pre-wrap">'
             . htmlspecialchars((string) $e, ENT_QUOTES, 'UTF-8') . '</pre>';
         exit;
     }
 
-    cc_render_error_page(500);
+    hm_render_error_page(500);
 });
 
 /* ---------------------------------------------------------------------------
@@ -96,7 +100,7 @@ if (session_status() === PHP_SESSION_NONE) {
     session_set_cookie_params([
         'lifetime' => 0,
         'path' => BASE_URL,
-        'secure' => CC_IS_HTTPS,
+        'secure' => HM_IS_HTTPS,
         'httponly' => true,
         'samesite' => 'Lax',
     ]);
@@ -108,7 +112,7 @@ if (session_status() === PHP_SESSION_NONE) {
 if (isset($_SESSION['customer_id'])) {
     $lastActive = $_SESSION['last_active'] ?? time();
 
-    if (time() - $lastActive > CC_IDLE_TIMEOUT) {
+    if (time() - $lastActive > HM_IDLE_TIMEOUT) {
         $guestCart = $_SESSION['guest_cart'] ?? null;
         $_SESSION = [];
         session_regenerate_id(true);
@@ -124,10 +128,10 @@ if (isset($_SESSION['customer_id'])) {
 /* ---------------------------------------------------------------------------
    Form tokens (CSRF). Every POST request must send back the session's token,
    either as a hidden "csrf_token" field or an "X-CSRF-Token" header.
-   Pages add the field with cc_csrf_field(); js/app.js also adds it to any
+   Pages add the field with hm_csrf_field(); js/app.js also adds it to any
    POST form that is missing it.
    ------------------------------------------------------------------------ */
-function cc_csrf_token()
+function hm_csrf_token()
 {
     if (empty($_SESSION['csrf_token'])) {
         $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
@@ -135,21 +139,21 @@ function cc_csrf_token()
     return $_SESSION['csrf_token'];
 }
 
-function cc_csrf_field()
+function hm_csrf_field()
 {
     return '<input type="hidden" name="csrf_token" value="'
-        . htmlspecialchars(cc_csrf_token(), ENT_QUOTES, 'UTF-8') . '">';
+        . htmlspecialchars(hm_csrf_token(), ENT_QUOTES, 'UTF-8') . '">';
 }
 
 /** js/app.js sends the X-Requested-With header; fetch calls ask for JSON. */
-function cc_is_ajax()
+function hm_is_ajax()
 {
     return strtolower($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'xmlhttprequest'
         || stripos($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json') !== false;
 }
 
 /** Sends a JSON reply (for forms sent without reloading the page) and stops. */
-function cc_json($data, $status = 200)
+function hm_json($data, $status = 200)
 {
     http_response_code($status);
     header('Content-Type: application/json; charset=utf-8');
@@ -158,7 +162,7 @@ function cc_json($data, $status = 200)
 }
 
 /** Address of the page the person came from, if it is inside this site. */
-function cc_back_url($fallback = null)
+function hm_back_url($fallback = null)
 {
     $fallback = $fallback ?: BASE_URL . 'index.php';
     $referer = $_SERVER['HTTP_REFERER'] ?? '';
@@ -174,24 +178,29 @@ function cc_back_url($fallback = null)
     return $fallback;
 }
 
-if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !defined('CC_SKIP_CSRF')) {
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !defined('HM_SKIP_CSRF')) {
     $sentToken = (string) ($_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
 
     if (empty($_SESSION['csrf_token']) || !hash_equals($_SESSION['csrf_token'], $sentToken)) {
         $message = 'Your session expired. Please try again.';
+        hm_security_log('csrf_refused', ['path' => $_SERVER['SCRIPT_NAME'] ?? '']);
 
-        if (cc_is_ajax()) {
-            cc_json(['ok' => false, 'message' => $message], 419);
+        if (hm_is_ajax()) {
+            hm_json(['ok' => false, 'message' => $message], 419);
         }
 
         $_SESSION['error'] = $message;
-        header('Location: ' . cc_back_url());
+        header('Location: ' . hm_back_url());
         exit;
     }
 }
 
 require_once __DIR__ . '/site_config.php';
+require_once __DIR__ . '/cookies.php';
+require_once __DIR__ . '/validation.php';
+require_once __DIR__ . '/catalogue.php';
 require_once __DIR__ . '/order_helpers.php';
+require_once __DIR__ . '/custom_helpers.php';
 require_once __DIR__ . '/db_class.php';
 require_once __DIR__ . '/product_images.php';
 
@@ -202,6 +211,14 @@ if (!is_file($paystackConfig)) {
 }
 require_once $paystackConfig;
 require_once __DIR__ . '/paystack.php';
+
+// "Pay with MoMo directly" settings live in core/momo_config.php (not in Git).
+$momoConfig = __DIR__ . '/momo_config.php';
+if (!is_file($momoConfig)) {
+    $momoConfig = __DIR__ . '/momo_config_example.php';
+}
+require_once $momoConfig;
+require_once __DIR__ . '/momo.php';
 
 
 /** Address used to throttle failed sign-ins; forwarded headers aren't trusted. */
@@ -227,9 +244,9 @@ function redirect($url)
 
 
 /** Stops with a friendly "not found" page. */
-function cc_not_found()
+function hm_not_found()
 {
-    cc_render_error_page(404);
+    hm_render_error_page(404);
 }
 
 
@@ -239,7 +256,7 @@ function cc_not_found()
  */
 function absolute_url($path)
 {
-    $scheme = CC_IS_HTTPS ? 'https' : 'http';
+    $scheme = HM_IS_HTTPS ? 'https' : 'http';
     $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
 
     return $scheme . '://' . $host . '/' . ltrim($path, '/');
@@ -250,7 +267,7 @@ function absolute_url($path)
  * Signs a person in: new session ID (so an old one can't be reused),
  * their details in the session, and the activity clock started.
  */
-function cc_sign_in(array $customer)
+function hm_sign_in(array $customer)
 {
     session_regenerate_id(true);
 
@@ -264,7 +281,16 @@ function cc_sign_in(array $customer)
 
 
 /** Where a person goes after signing in, by role. */
-function cc_home_for_role()
+/** True when $url is a path inside this store, safe to send someone to after signing in. */
+function hm_safe_local_url($url)
+{
+    $url = (string) $url;
+    // Only a path inside the store: never another site ("//evil.example", "https://...", a backslash or a line break).
+    return $url !== '' && strpos($url, BASE_URL) === 0 && strpos($url, '//') !== 0
+        && strpbrk($url, "\\\r\n") === false && !preg_match('#^[a-z][a-z0-9+.-]*:#i', $url);
+}
+
+function hm_home_for_role()
 {
     if (is_admin()) {
         return BASE_URL . 'views/admin/index.php';
@@ -314,7 +340,7 @@ function require_customer()
     require_login();
 
     if (!is_customer()) {
-        redirect(cc_home_for_role());
+        redirect(hm_home_for_role());
     }
 }
 
@@ -327,8 +353,9 @@ function require_admin()
     }
 
     if (!is_admin()) {
+        hm_security_log('admin_page_refused', ['path' => $_SERVER['SCRIPT_NAME'] ?? '']);
         $_SESSION['error'] = 'You do not have permission to access this page.';
-        redirect(cc_home_for_role());
+        redirect(hm_home_for_role());
     }
 }
 
@@ -340,10 +367,10 @@ function require_admin()
 function block_admin_purchase($redirectTo = null)
 {
     if (is_admin()) {
-        if (cc_is_ajax()) {
-            cc_json(['ok' => false, 'message' => 'Staff accounts cannot place orders.'], 403);
+        if (hm_is_ajax()) {
+            hm_json(['ok' => false, 'message' => 'Staff accounts cannot place orders.'], 403);
         }
-        redirect(cc_home_for_role());
+        redirect(hm_home_for_role());
     }
 }
 
@@ -357,7 +384,7 @@ function e($value)
 
 
 /** Signs the person out (for example when their account no longer exists) and asks them to sign in. */
-function cc_force_sign_out($message)
+function hm_force_sign_out($message)
 {
     $_SESSION = [];
     session_regenerate_id(true);
@@ -372,10 +399,10 @@ function cc_force_sign_out($message)
    (never passwords) in $_SESSION['old_input'].
    ------------------------------------------------------------------------ */
 
-function cc_form_error($message, array $fieldErrors = [], $backUrl = null)
+function hm_form_error($message, array $fieldErrors = [], $backUrl = null)
 {
-    if (cc_is_ajax()) {
-        cc_json(['ok' => false, 'message' => $message, 'errors' => $fieldErrors], 422);
+    if (hm_is_ajax()) {
+        hm_json(['ok' => false, 'message' => $message, 'errors' => $fieldErrors], 422);
     }
 
     $old = $_POST;
@@ -387,30 +414,30 @@ function cc_form_error($message, array $fieldErrors = [], $backUrl = null)
     $_SESSION['old_input'] = $old;
     $_SESSION['error'] = $message !== '' ? $message : (reset($fieldErrors) ?: 'Please check the form.');
 
-    redirect($backUrl ?: cc_back_url());
+    redirect($backUrl ?: hm_back_url());
 }
 
-function cc_form_success($redirectUrl, $message = '')
+function hm_form_success($redirectUrl, $message = '')
 {
     if ($message !== '') {
         $_SESSION['success'] = $message;
     }
     unset($_SESSION['old_input']);
 
-    if (cc_is_ajax()) {
-        cc_json(['ok' => true, 'redirect' => $redirectUrl]);
+    if (hm_is_ajax()) {
+        hm_json(['ok' => true, 'redirect' => $redirectUrl]);
     }
     redirect($redirectUrl);
 }
 
 /** A value typed before a page reload, for refilling a form without JavaScript. */
-function cc_old($key, $default = '')
+function hm_old($key, $default = '')
 {
     return $_SESSION['old_input'][$key] ?? $default;
 }
 
-/** Call at the end of a page that used cc_old(). */
-function cc_forget_old()
+/** Call at the end of a page that used hm_old(). */
+function hm_forget_old()
 {
     unset($_SESSION['old_input']);
 }

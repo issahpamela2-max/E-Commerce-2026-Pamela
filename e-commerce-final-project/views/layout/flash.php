@@ -13,14 +13,14 @@ unset($_SESSION['success'], $_SESSION['error'], $_SESSION['info']);
 ?>
 <?php if ($flashSuccess !== '' || $flashError !== '' || $flashInfo !== ''): ?>
     <div
-        id="cc-flash"
+        id="hm-flash"
         hidden
         data-success="<?php echo e($flashSuccess); ?>"
         data-error="<?php echo e($flashError); ?>"
         data-info="<?php echo e($flashInfo); ?>"
     ></div>
     <noscript>
-        <div class="cc-flash-fallback">
+        <div class="hm-flash-fallback">
             <?php echo e(trim($flashError . ' ' . $flashSuccess . ' ' . $flashInfo)); ?>
         </div>
     </noscript>
