@@ -4,9 +4,9 @@
  * Included from header.php, footer.php, admin_header.php and my_account.php.
  * The including page can set $signoutClass first.
  */
-$signoutClass = $signoutClass ?? 'cc-text-link';
+$signoutClass = $signoutClass ?? 'hm-text-link';
 ?>
-<form class="cc-signout-form" action="<?php echo BASE_URL; ?>logout.php" method="POST">
-    <?php echo cc_csrf_field(); ?>
+<form class="hm-signout-form" action="<?php echo BASE_URL; ?>logout.php" method="POST">
+    <?php echo hm_csrf_field(); ?>
     <button type="submit" class="<?php echo e($signoutClass); ?>">Sign out</button>
 </form>

@@ -6,7 +6,7 @@ require_once __DIR__ . '/site_config.php';
 /*
  * One layout for every store email.
  * The order email class, plus the contact and password
- * reset actions, call cc_email_send() with an array like this one:
+ * reset actions, call hm_email_send() with an array like this one:
  *
  * $email = [
  *   'label'    => 'Order received',            small heading above the title
@@ -20,7 +20,7 @@ require_once __DIR__ . '/site_config.php';
  * ]
  * Returns [html, text].
  */
-function cc_email_build(array $email)
+function hm_email_build(array $email)
 {
     // Everything from the caller is escaped before it goes into the HTML.
     $e = function ($value) {
@@ -33,8 +33,8 @@ function cc_email_build(array $email)
         foreach ($pairs as $pair) {
             [$label, $value] = $pair;
             $rows .= '<tr>'
-                . '<td style="padding:12px 0;border-top:1px solid #E7DAC4;color:#7B6D60;font-size:14px;">' . $e($label) . '</td>'
-                . '<td style="padding:12px 0;border-top:1px solid #E7DAC4;color:#3B2A1F;font-size:14px;font-weight:bold;text-align:right;">' . $e($value) . '</td>'
+                . '<td style="padding:12px 0;border-top:1px solid #E6C6B4;color:#75665E;font-size:14px;">' . $e($label) . '</td>'
+                . '<td style="padding:12px 0;border-top:1px solid #E6C6B4;color:#332B28;font-size:14px;font-weight:bold;text-align:right;">' . $e($value) . '</td>'
                 . '</tr>';
         }
         return $rows;
@@ -48,21 +48,21 @@ function cc_email_build(array $email)
     $html = '<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' . $e($email['title']) . '</title></head>
-<body style="margin:0;padding:0;background:#FDF6E8;font-family:Arial,Helvetica,sans-serif;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FDF6E8;">
+<body style="margin:0;padding:0;background:#FAF7F2;font-family:Arial,Helvetica,sans-serif;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FAF7F2;">
 <tr><td align="center" style="padding:32px 16px;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#FFFBF3;border:1px solid #E7DAC4;border-radius:16px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#FFFFFF;border:1px solid #E6C6B4;border-radius:16px;">
     <tr><td style="padding:28px 32px 8px;">
-      <p style="margin:0 0 24px;font-family:Georgia,serif;font-size:24px;font-weight:bold;color:#3B2A1F;">' . htmlspecialchars(CC_SITE_NAME, ENT_QUOTES, 'UTF-8') . '</p>
-      <p style="margin:0 0 8px;font-size:12px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;color:#8C5A3C;">' . $e($email['label'] ?? '') . '</p>
-      <h1 style="margin:0 0 14px;font-family:Georgia,serif;font-size:26px;line-height:1.25;color:#3B2A1F;">' . $e($email['title']) . '</h1>
-      <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#7B6D60;">' . $e($email['intro'] ?? '') . '</p>
+      <p style="margin:0 0 24px;font-family:Georgia,serif;font-size:24px;font-weight:bold;color:#B9573D;">' . htmlspecialchars(HM_SITE_NAME, ENT_QUOTES, 'UTF-8') . '</p>
+      <p style="margin:0 0 8px;font-size:12px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;color:#8F3F2D;">' . $e($email['label'] ?? '') . '</p>
+      <h1 style="margin:0 0 14px;font-family:Georgia,serif;font-size:26px;line-height:1.25;color:#332B28;">' . $e($email['title']) . '</h1>
+      <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#75665E;">' . $e($email['intro'] ?? '') . '</p>
     </td></tr>';
 
     if (!empty($email['highlight'])) {
         $html .= '
     <tr><td style="padding:0 32px;">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#4A3728;border-radius:10px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#B9573D;border-radius:10px;">
         <tr>
           <td style="padding:16px 20px;color:#FFFFFF;font-size:12px;letter-spacing:2px;text-transform:uppercase;">' . $e($email['highlight'][0]) . '</td>
           <td style="padding:16px 20px;color:#FFFFFF;font-size:20px;font-weight:bold;text-align:right;white-space:nowrap;">' . $e($email['highlight'][1]) . '</td>
@@ -88,22 +88,22 @@ function cc_email_build(array $email)
     if (!empty($email['button'])) {
         $html .= '
     <tr><td style="padding:20px 32px 8px;">
-      <a href="' . $e($email['button'][1]) . '" style="display:inline-block;padding:13px 26px;border-radius:999px;background:#4A3728;color:#FDF6E8;font-size:15px;font-weight:bold;text-decoration:none;">' . $e($email['button'][0]) . '</a>
+      <a href="' . $e($email['button'][1]) . '" style="display:inline-block;padding:13px 26px;border-radius:8px;background:#B9573D;color:#FFFFFF;font-size:15px;font-weight:bold;text-decoration:none;">' . $e($email['button'][0]) . '</a>
     </td></tr>';
     }
 
     $notes = $email['notes'] ?? [];
     // The contact line goes in every email, even if the caller sent no notes.
-    $notes[] = 'Questions? Contact us at ' . CC_CONTACT_EMAIL . ' or ' . CC_CONTACT_PHONE . '.';
+    $notes[] = 'Questions? Contact us at ' . HM_CONTACT_EMAIL . ' or ' . HM_CONTACT_PHONE . '.';
     $notesHtml = '';
     foreach ($notes as $note) {
-        $notesHtml .= '<p style="margin:0 0 10px;font-size:14px;line-height:1.6;color:#7B6D60;">' . $e($note) . '</p>';
+        $notesHtml .= '<p style="margin:0 0 10px;font-size:14px;line-height:1.6;color:#75665E;">' . $e($note) . '</p>';
     }
 
     $html .= '
     <tr><td style="padding:18px 32px 26px;">' . $notesHtml . '</td></tr>
   </table>
-  <p style="margin:20px 0 0;font-size:12px;color:#7B6D60;">' . htmlspecialchars(CC_SITE_NAME . '. ' . CC_SITE_TAGLINE, ENT_QUOTES, 'UTF-8') . '</p>
+  <p style="margin:20px 0 0;font-size:12px;color:#75665E;">' . htmlspecialchars(HM_SITE_NAME . '. ' . HM_SITE_TAGLINE, ENT_QUOTES, 'UTF-8') . '</p>
 </td></tr>
 </table>
 </body>
@@ -129,15 +129,18 @@ function cc_email_build(array $email)
         $text[] = $note;
     }
     $text[] = '';
-    $text[] = CC_SITE_NAME;
+    $text[] = HM_SITE_NAME;
 
     return [$html, implode("\n", $text)];
 }
 
-/** Builds and sends one email. Returns true when it was accepted for sending. */
-function cc_email_send($toEmail, $toName, $subject, array $email)
+/**
+ * Builds and sends one email. Returns true when it was accepted for sending.
+ * $replyTo makes "Reply" answer someone else (e.g. the customer on a contact message).
+ */
+function hm_email_send($toEmail, $toName, $subject, array $email, $replyTo = '')
 {
-    [$html, $text] = cc_email_build($email);
+    [$html, $text] = hm_email_build($email);
 
-    return cc_send_mail($toEmail, $toName, $subject, $html, $text);
+    return hm_send_mail($toEmail, $toName, $subject, $html, $text, false, $replyTo);
 }

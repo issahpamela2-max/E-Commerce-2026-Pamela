@@ -4,8 +4,8 @@ require_once __DIR__ . '/../core/db_class.php';
 
 /*
  * Stock levels. Products sold in sizes keep stock per size
- * (cc_product_size_options.stock_qty); other products keep it on the product
- * (cc_products.product_stock). Stock goes down once, when an order is paid,
+ * (hm_product_size_options.stock_qty); other products keep it on the product
+ * (hm_products.product_stock). Stock goes down once, when an order is paid,
  * and goes back up if a paid order is cancelled.
  * OrderController does the deduct/restock calls; the admin pages use the
  * read helpers and the low-stock list.
@@ -20,11 +20,11 @@ class StockClass extends Database
 
         if ($sizeId > 0) {
             $stmt = $this->conn->prepare(
-                "SELECT stock_qty FROM cc_product_size_options WHERE product_id = ? AND size_id = ?"
+                "SELECT stock_qty FROM hm_product_size_options WHERE product_id = ? AND size_id = ?"
             );
             $stmt->bind_param("ii", $productId, $sizeId);
         } else {
-            $stmt = $this->conn->prepare("SELECT product_stock AS stock_qty FROM cc_products WHERE product_id = ?");
+            $stmt = $this->conn->prepare("SELECT product_stock AS stock_qty FROM hm_products WHERE product_id = ?");
             $stmt->bind_param("i", $productId);
         }
 
@@ -42,9 +42,9 @@ class StockClass extends Database
 
         $stmt = $this->conn->prepare(
             "SELECT
-                (SELECT COUNT(*) FROM cc_product_size_options WHERE product_id = ?) AS size_count,
-                (SELECT COALESCE(SUM(stock_qty), 0) FROM cc_product_size_options WHERE product_id = ?) AS size_stock,
-                (SELECT product_stock FROM cc_products WHERE product_id = ?) AS product_stock"
+                (SELECT COUNT(*) FROM hm_product_size_options WHERE product_id = ?) AS size_count,
+                (SELECT COALESCE(SUM(stock_qty), 0) FROM hm_product_size_options WHERE product_id = ?) AS size_stock,
+                (SELECT product_stock FROM hm_products WHERE product_id = ?) AS product_stock"
         );
         $stmt->bind_param("iii", $productId, $productId, $productId);
         $stmt->execute();
@@ -58,7 +58,7 @@ class StockClass extends Database
     public function getSizeStock($productId)
     {
         $productId = (int) $productId;
-        $stmt = $this->conn->prepare("SELECT size_id, stock_qty FROM cc_product_size_options WHERE product_id = ?");
+        $stmt = $this->conn->prepare("SELECT size_id, stock_qty FROM hm_product_size_options WHERE product_id = ?");
         $stmt->bind_param("i", $productId);
         $stmt->execute();
         $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
@@ -80,11 +80,11 @@ class StockClass extends Database
 
         if ($sizeId > 0) {
             $stmt = $this->conn->prepare(
-                "UPDATE cc_product_size_options SET stock_qty = ? WHERE product_id = ? AND size_id = ?"
+                "UPDATE hm_product_size_options SET stock_qty = ? WHERE product_id = ? AND size_id = ?"
             );
             $stmt->bind_param("iii", $qty, $productId, $sizeId);
         } else {
-            $stmt = $this->conn->prepare("UPDATE cc_products SET product_stock = ? WHERE product_id = ?");
+            $stmt = $this->conn->prepare("UPDATE hm_products SET product_stock = ? WHERE product_id = ?");
             $stmt->bind_param("ii", $qty, $productId);
         }
         $stmt->execute();
@@ -117,7 +117,7 @@ class StockClass extends Database
         try {
             // Only one request can flip the flag, so stock moves exactly once.
             $stmt = $this->conn->prepare(
-                "UPDATE cc_orders SET stock_deducted = ? WHERE order_id = ? AND stock_deducted = ?"
+                "UPDATE hm_orders SET stock_deducted = ? WHERE order_id = ? AND stock_deducted = ?"
             );
             $stmt->bind_param("iii", $to, $orderId, $from);
             $stmt->execute();
@@ -129,18 +129,18 @@ class StockClass extends Database
                 return false;
             }
 
-            $stmt = $this->conn->prepare("SELECT product_id, size_id, qty FROM cc_orderdetails WHERE order_id = ?");
+            $stmt = $this->conn->prepare("SELECT product_id, size_id, qty FROM hm_orderdetails WHERE order_id = ?");
             $stmt->bind_param("i", $orderId);
             $stmt->execute();
             $items = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
             $stmt->close();
 
             $sizeStmt = $this->conn->prepare(
-                "UPDATE cc_product_size_options SET stock_qty = GREATEST(stock_qty + ?, 0)
+                "UPDATE hm_product_size_options SET stock_qty = GREATEST(stock_qty + ?, 0)
                  WHERE product_id = ? AND size_id = ?"
             );
             $productStmt = $this->conn->prepare(
-                "UPDATE cc_products SET product_stock = GREATEST(product_stock + ?, 0) WHERE product_id = ?"
+                "UPDATE hm_products SET product_stock = GREATEST(product_stock + ?, 0) WHERE product_id = ?"
             );
 
             foreach ($items as $item) {
@@ -169,21 +169,66 @@ class StockClass extends Database
         }
     }
 
+    /**
+     * One row per thing that has stock: each option of a product that has
+     * options, or the product itself (size_id 0) when it has none.
+     * Sorted by product, then option.
+     */
+    public function getInventory()
+    {
+        $result = $this->conn->query(
+            "SELECT p.product_id, p.product_title, c.cat_name, s.size_id, s.size_name, s.option_type,
+                    COALESCE(o.price, p.product_price) AS price, o.stock_qty
+             FROM hm_product_size_options o
+             INNER JOIN hm_products p ON p.product_id = o.product_id
+             INNER JOIN hm_product_sizes s ON s.size_id = o.size_id
+             LEFT JOIN hm_categories c ON c.cat_id = p.product_cat
+             UNION ALL
+             SELECT p.product_id, p.product_title, c.cat_name, 0, NULL, NULL, p.product_price, p.product_stock
+             FROM hm_products p
+             LEFT JOIN hm_categories c ON c.cat_id = p.product_cat
+             WHERE NOT EXISTS (SELECT 1 FROM hm_product_size_options o WHERE o.product_id = p.product_id)
+             ORDER BY product_title, size_id"
+        );
+        return $result->fetch_all(MYSQLI_ASSOC);
+    }
+
+    /** True when this product/option pair exists (size 0 = product without options). */
+    public function stockLineExists($productId, $sizeId)
+    {
+        $productId = (int) $productId;
+        $sizeId = (int) $sizeId;
+        if ($sizeId > 0) {
+            $stmt = $this->conn->prepare("SELECT 1 FROM hm_product_size_options WHERE product_id = ? AND size_id = ?");
+            $stmt->bind_param("ii", $productId, $sizeId);
+        } else {
+            $stmt = $this->conn->prepare(
+                "SELECT 1 FROM hm_products p WHERE p.product_id = ?
+                   AND NOT EXISTS (SELECT 1 FROM hm_product_size_options o WHERE o.product_id = p.product_id)"
+            );
+            $stmt->bind_param("i", $productId);
+        }
+        $stmt->execute();
+        $exists = (bool) $stmt->get_result()->fetch_row();
+        $stmt->close();
+        return $exists;
+    }
+
     /** Products and sizes at or below the low-stock level, lowest first. */
-    public function getLowStock($limit = CC_LOW_STOCK)
+    public function getLowStock($limit = HM_LOW_STOCK)
     {
         $limit = (int) $limit;
         $stmt = $this->conn->prepare(
             "SELECT p.product_id, p.product_title, s.size_name, o.stock_qty
-             FROM cc_product_size_options o
-             INNER JOIN cc_products p ON p.product_id = o.product_id
-             INNER JOIN cc_product_sizes s ON s.size_id = o.size_id
+             FROM hm_product_size_options o
+             INNER JOIN hm_products p ON p.product_id = o.product_id
+             INNER JOIN hm_product_sizes s ON s.size_id = o.size_id
              WHERE o.stock_qty <= ?
              UNION ALL
              SELECT p.product_id, p.product_title, NULL AS size_name, p.product_stock AS stock_qty
-             FROM cc_products p
+             FROM hm_products p
              WHERE p.product_stock <= ?
-               AND NOT EXISTS (SELECT 1 FROM cc_product_size_options o WHERE o.product_id = p.product_id)
+               AND NOT EXISTS (SELECT 1 FROM hm_product_size_options o WHERE o.product_id = p.product_id)
              ORDER BY stock_qty, product_title"
         );
         $stmt->bind_param("ii", $limit, $limit);

@@ -1,4 +1,3 @@
-
 <?php
 
 require_once __DIR__ . '/../core/core.php';
@@ -60,7 +59,14 @@ if ($controller->getCategoryById($cat) === false) {
     redirect($formUrl . '?edit_id=' . $id);
 }
 
-// Read and validate selected product sizes.
+// Origin, dimensions, material, availability and the other furniture details.
+[$details, $detailsError] = ProductController::detailsFromPost($_POST);
+if ($details === null) {
+    $_SESSION['error'] = $detailsError;
+    redirect($formUrl . '?edit_id=' . $id);
+}
+
+// Read and validate selected product options.
 $submittedSizes = $_POST['product_sizes'] ?? [];
 
 if (!is_array($submittedSizes)) {
@@ -150,6 +156,9 @@ if (
     }
 }
 
+// Option photos in use before the save, so photos of unticked options can be tidied up.
+$oldOptionImages = $controller->optionImageFiles($id);
+
 // Update the product together with its selected sizes.
 $result = $controller->updateProduct(
     $id,
@@ -181,9 +190,13 @@ if ($result) {
         }
     }
 
-    // Stock levels come from the size fields on the same form.
-    $controller->saveStockFromForm($id, $productSizes, $_POST);
-    $_SESSION['success'] = 'Product updated successfully.';
+    // Price, stock, size and photo of each option come from the same form.
+    $optionMessage = $controller->saveStockFromForm($id, $productSizes, $_POST, $_FILES);
+    $controller->removeUnusedUploads($oldOptionImages);
+    $controller->saveProductDetails($id, $details);
+    $galleryMessage = $controller->saveGalleryFromForm($id, $_POST, $_FILES);
+    $notes = trim($optionMessage . ' ' . $galleryMessage);
+    $_SESSION['success'] = 'Product updated successfully.' . ($notes !== '' ? ' Note: ' . $notes : '');
     redirect($redirectUrl);
 }
 

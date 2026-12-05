@@ -1,7 +1,18 @@
 db_cred.php
 paystack_config.php
+momo_config.php
 
 
 .DS_Store
 mail_config.php
 error/*.log
+
+# Customer photos sent with custom requests
+uploads/custom/*
+!uploads/custom/index.php
+
+# Private key for signing cookies (made automatically on first run)
+core/app_secret.php
+
+# Google sign-in keys
+core/google_config.php

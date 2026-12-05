@@ -16,7 +16,8 @@ $categoryFilter = (int) ($_GET['category'] ?? 0);
 $priceFilter = (string) ($_GET['price'] ?? 'all');
 $sort = (string) ($_GET['sort'] ?? 'recent');
 // Unknown filter values from the address bar fall back to "all" / "recent".
-$allowedPrices = ['all', 'under-50', '50-100', '100-plus'];
+// Price bands sized for furniture and décor (GH₵).
+$allowedPrices = ['all', 'under-1000', '1000-5000', '5000-15000', 'over-15000'];
 $allowedSorts = ['recent', 'name-asc', 'price-asc', 'price-desc'];
 
 if (!in_array($priceFilter, $allowedPrices, true)) {
@@ -35,9 +36,10 @@ $products = array_values(array_filter($products, function ($product) use ($searc
         || stripos($product['product_keywords'] ?? '', $search) !== false;
     $matchesCategory = $categoryFilter === 0 || (int) $product['product_cat'] === $categoryFilter;
     $matchesPrice = $priceFilter === 'all'
-        || ($priceFilter === 'under-50' && $price < 50)
-        || ($priceFilter === '50-100' && $price >= 50 && $price <= 100)
-        || ($priceFilter === '100-plus' && $price > 100);
+        || ($priceFilter === 'under-1000' && $price < 1000)
+        || ($priceFilter === '1000-5000' && $price >= 1000 && $price < 5000)
+        || ($priceFilter === '5000-15000' && $price >= 5000 && $price < 15000)
+        || ($priceFilter === 'over-15000' && $price >= 15000);
 
     return $matchesSearch && $matchesCategory && $matchesPrice;
 }));
@@ -121,9 +123,10 @@ require_once __DIR__ . '/../layout/admin_header.php';
             <span>Price</span>
             <select name="price">
                 <option value="all" <?php echo $priceFilter === 'all' ? 'selected' : ''; ?>>Any price</option>
-                <option value="under-50" <?php echo $priceFilter === 'under-50' ? 'selected' : ''; ?>>Under GH₵50</option>
-                <option value="50-100" <?php echo $priceFilter === '50-100' ? 'selected' : ''; ?>>GH₵50–100</option>
-                <option value="100-plus" <?php echo $priceFilter === '100-plus' ? 'selected' : ''; ?>>Over GH₵100</option>
+                <option value="under-1000" <?php echo $priceFilter === 'under-1000' ? 'selected' : ''; ?>>Under GH₵1,000</option>
+                <option value="1000-5000" <?php echo $priceFilter === '1000-5000' ? 'selected' : ''; ?>>GH₵1,000 to GH₵5,000</option>
+                <option value="5000-15000" <?php echo $priceFilter === '5000-15000' ? 'selected' : ''; ?>>GH₵5,000 to GH₵15,000</option>
+                <option value="over-15000" <?php echo $priceFilter === 'over-15000' ? 'selected' : ''; ?>>GH₵15,000 and over</option>
             </select>
         </label>
         <label>
@@ -161,6 +164,8 @@ require_once __DIR__ . '/../layout/admin_header.php';
                         <th>Image</th>
                         <th>Product</th>
                         <th>Category</th>
+                        <th>Made by</th>
+                        <th>Availability</th>
                         <th>Price</th>
                         <th>Actions</th>
                     </tr>
@@ -200,6 +205,13 @@ require_once __DIR__ . '/../layout/admin_header.php';
                             </td>
                             <td><?php echo htmlspecialchars($product['product_title']); ?></td>
                             <td><?php echo htmlspecialchars($product['cat_name'] ?? 'Unknown'); ?></td>
+                            <td>
+                                <?php echo ($product['origin'] ?? '') === 'sourced'
+                                    ? 'Sourced' . (!empty($product['supplier_name']) ? ' <small>(' . e($product['supplier_name']) . ')</small>' : '')
+                                    : 'Our workshop'; ?>
+                                <?php echo !empty($product['is_featured']) ? '<br><small>Featured</small>' : ''; ?>
+                            </td>
+                            <td><?php echo e(hm_availability_label($product['availability'] ?? 'in_stock')); ?></td>
                             <td>GH₵<?php echo number_format((float) $product['product_price'], 2); ?></td>
                             <td>
                                 <div class="admin-actions admin-actions-links">
@@ -224,7 +236,7 @@ require_once __DIR__ . '/../layout/admin_header.php';
     <?php endif; ?>
 </section>
 
-<script>
+<script <?php echo hm_nonce_attr(); ?>>
 // Same filters and sort as PHP, redone in JS so the table reacts without a reload.
 (function () {
     var form = document.querySelector('[data-admin-live-filters="products"]');
@@ -250,9 +262,10 @@ require_once __DIR__ . '/../layout/admin_header.php';
             var matches = (!term || row.dataset.search.toLocaleLowerCase().includes(term))
                 && (category.value === '0' || row.dataset.category === category.value)
                 && (price.value === 'all'
-                    || (price.value === 'under-50' && rowPrice < 50)
-                    || (price.value === '50-100' && rowPrice >= 50 && rowPrice <= 100)
-                    || (price.value === '100-plus' && rowPrice > 100));
+                    || (price.value === 'under-1000' && rowPrice < 1000)
+                    || (price.value === '1000-5000' && rowPrice >= 1000 && rowPrice < 5000)
+                    || (price.value === '5000-15000' && rowPrice >= 5000 && rowPrice < 15000)
+                    || (price.value === 'over-15000' && rowPrice >= 15000));
             row.hidden = !matches;
             if (matches) shown++;
         });

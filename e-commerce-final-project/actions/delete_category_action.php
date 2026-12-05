@@ -30,10 +30,10 @@ $controller = new ProductController();
 
 $result = $controller->deleteCategory($categoryId);
 
-if ($result) {
+if ($result === true) {
     $_SESSION['success'] = 'Category deleted.';
 } else {
-    $_SESSION['error'] = 'Failed to delete category.';
+    $_SESSION['error'] = $result;
 }
 
 redirect(BASE_URL . 'views/admin/category.php');

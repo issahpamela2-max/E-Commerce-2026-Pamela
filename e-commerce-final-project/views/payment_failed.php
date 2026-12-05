@@ -43,9 +43,9 @@ require_once __DIR__ . '/layout/header.php';
 
 <main class="payment-result payment-failed">
 
-    <div class="cc-page-nav">
-        <a class="cc-back" href="<?php echo BASE_URL; ?>views/cart.php">Back to cart</a>
-        <div class="cc-page-nav-links">
+    <div class="hm-page-nav">
+        <a class="hm-back" href="<?php echo BASE_URL; ?>views/cart.php">Back to cart</a>
+        <div class="hm-page-nav-links">
             <a href="<?php echo BASE_URL; ?>index.php">Back to home</a>
         </div>
     </div>
@@ -68,17 +68,7 @@ require_once __DIR__ . '/layout/header.php';
             <?php if ($order): ?>
                 <p>
                     <span>Order number</span>
-                    <?php /* Built from invoice_no, the same number cc_order_number() gives elsewhere. */ ?>
-                    <strong>
-                        CC-<?php
-                        echo str_pad(
-                            (string) $order['invoice_no'],
-                            6,
-                            '0',
-                            STR_PAD_LEFT
-                        );
-                        ?>
-                    </strong>
+                    <strong><?php echo e(hm_order_number($order)); ?></strong>
                 </p>
 
                 <p>

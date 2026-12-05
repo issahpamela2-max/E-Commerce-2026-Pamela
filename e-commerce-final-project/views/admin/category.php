@@ -1,4 +1,3 @@
-
 <?php
 require_once __DIR__ . '/../../core/core.php';
 require_once __DIR__ . '/../../controllers/ProductController.php';
@@ -218,7 +217,7 @@ require_once __DIR__ . '/../layout/admin_header.php';
 
 </section>
 
-<script>
+<script <?php echo hm_nonce_attr(); ?>>
 // The filters also run in the browser, so typing narrows the table without a reload.
 (function () {
     var form = document.querySelector('[data-admin-live-filters="categories"]');

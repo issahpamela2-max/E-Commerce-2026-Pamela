@@ -15,7 +15,7 @@
  */
 
 // Paystack doesn't send our form token; the signature check replaces it.
-define('CC_SKIP_CSRF', true);
+define('HM_SKIP_CSRF', true);
 
 require_once __DIR__ . '/../core/core.php';
 require_once __DIR__ . '/../controllers/OrderController.php';
@@ -31,6 +31,7 @@ $signature = $_SERVER['HTTP_X_PAYSTACK_SIGNATURE'] ?? '';
 if (!paystack_is_configured()
     || $signature === ''
     || !hash_equals(hash_hmac('sha512', $payload, PAYSTACK_SECRET_KEY), $signature)) {
+    hm_security_log('webhook_bad_signature');
     http_response_code(401);
     exit;
 }
@@ -47,28 +48,20 @@ if (($event['event'] ?? '') !== 'charge.success') {
 $data = $event['data'] ?? [];
 $reference = (string) ($data['reference'] ?? '');
 
-$orderController = new OrderController();
-$order = $reference !== '' ? $orderController->getOrderByReference($reference) : false;
-
-if (!$order) {
-    error_log('Paystack webhook: no order for reference ' . $reference);
+// Custom-order deposits and balances (references start with HC_) have their own
+// records; the controller checks the amount and only records the payment once.
+if (strpos($reference, 'HC_') === 0) {
+    require_once __DIR__ . '/../controllers/CustomRequestController.php';
+    $result = (new CustomRequestController())->completeOnlinePayment($reference, $data);
+    if (!$result['ok']) {
+        error_log('Paystack webhook (custom): ' . $result['message'] . ' Reference ' . $reference);
+    }
     exit;
 }
 
-// Check the amount and currency as well as the status before trusting the event.
-$expectedAmount = paystack_amount($order['total_amount']);
-$paidAmount = (int) ($data['amount'] ?? 0);
-$currency = strtoupper((string) ($data['currency'] ?? ''));
-
-if (($data['status'] ?? '') !== 'success'
-    || $paidAmount !== $expectedAmount
-    || $currency !== strtoupper(PAYSTACK_CURRENCY)) {
-    error_log('Paystack webhook: amount or status did not match for reference ' . $reference);
-    exit;
+// The controller finds the order, checks status, amount and currency, and records
+// the payment only once (the customer's browser may have confirmed it already).
+$outcome = (new OrderController())->confirmPayment($reference, $data);
+if ($outcome['result'] !== 'paid') {
+    error_log('Paystack webhook: ' . $outcome['result'] . ' for reference ' . $reference);
 }
-
-$paidAt = !empty($data['paid_at']) && strtotime($data['paid_at']) !== false
-    ? date('Y-m-d H:i:s', strtotime($data['paid_at']))
-    : date('Y-m-d H:i:s');
-
-$orderController->completePayment($order, $reference, $data['channel'] ?? null, $paidAt);

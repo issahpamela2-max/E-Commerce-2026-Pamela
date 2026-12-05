@@ -1,4 +1,3 @@
-
 <?php
 require_once __DIR__ . '/../../core/core.php';
 require_once __DIR__ . '/../../controllers/ProductController.php';
@@ -45,7 +44,7 @@ require_once __DIR__ . '/../layout/admin_header.php';
         <p>
             <?php
             echo $editCategory !== false
-                ? 'Update the category name or its parent category.'
+                ? 'Update the name, parent category, photo and homepage card.'
                 : 'Add a main category or create a subcategory.';
             ?>
         </p>
@@ -88,6 +87,7 @@ require_once __DIR__ . '/../layout/admin_header.php';
         ?>"
         method="POST"
         class="admin-form"
+        enctype="multipart/form-data"
     >
 
         <?php if ($editCategory !== false): ?>
@@ -158,6 +158,34 @@ require_once __DIR__ . '/../layout/admin_header.php';
                 Select a main category to make this a subcategory.
                 Leave it as None to create a main category.
             </small>
+        </div>
+
+        <?php $catImageUrl = $editCategory !== false ? hm_image_path_url($editCategory['cat_image'] ?? '') : ''; ?>
+        <div class="form-group">
+            <label for="cat_description">Short line (optional)</label>
+            <input type="text" id="cat_description" name="cat_description" maxlength="200"
+                   placeholder="e.g. Furniture that brings your living space together."
+                   value="<?php echo e($editCategory['cat_description'] ?? ''); ?>">
+            <small>Shown on the homepage card and under the heading at the top of this category in the shop.</small>
+        </div>
+
+        <div class="form-group">
+            <label for="cat_image">Photo (optional)</label>
+            <?php if ($catImageUrl !== ''): ?>
+                <div class="cat-photo-now">
+                    <img src="<?php echo e($catImageUrl); ?>" alt="">
+                    <label><input type="checkbox" name="remove_image" value="1"> Remove this photo</label>
+                </div>
+            <?php endif; ?>
+            <input type="file" id="cat_image" name="cat_image" accept="image/jpeg,image/png,image/webp,image/gif">
+            <small>JPEG, PNG, WebP or GIF, up to 5 MB. A wide room photo works best. Without one, the main category's photo is used.</small>
+        </div>
+
+        <div class="form-group">
+            <label class="admin-check">
+                <input type="checkbox" name="show_on_home" value="1" <?php echo !empty($editCategory['show_on_home']) ? 'checked' : ''; ?>>
+                Show on the homepage (under "Shop by category")
+            </label>
         </div>
 
         <div class="form-actions">

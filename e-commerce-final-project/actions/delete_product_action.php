@@ -1,4 +1,3 @@
-
 <?php
 
 require_once __DIR__ . '/../core/core.php';
@@ -38,9 +37,10 @@ try {
         $_SESSION['error'] = 'The product could not be deleted.';
     }
 } catch (mysqli_sql_exception $exception) {
-    // An order line may still point at this product; explain that instead of showing the query error.
+    // Order lines still point at this product; they must stay for the customer's and the shop's records.
     $_SESSION['error'] =
-        'This product could not be deleted because it may be linked to other records.';
+        'This product has been ordered, so it is kept for the order records and cannot be deleted. '
+        . 'To stop selling it, set its stock to 0 in Inventory (it then shows as out of stock).';
 }
 
 redirect(BASE_URL . 'views/admin/product.php');

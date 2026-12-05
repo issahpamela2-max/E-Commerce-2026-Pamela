@@ -1,4 +1,3 @@
-
 <?php
 
 require_once __DIR__ . '/../core/core.php';
@@ -67,7 +66,12 @@ if ($parentIdInput !== '') {
 $result = $controller->addCategory($name, $parentId);
 
 if ($result) {
+    // Homepage card line, photo and "show on the homepage" (a bad photo doesn't undo the category).
+    $displayError = $controller->saveCategoryDisplayFromPost($controller->lastInsertId(), $_POST, $_FILES);
     $_SESSION['success'] = 'Category added.';
+    if ($displayError !== '') {
+        $_SESSION['error'] = 'Category added, but the photo was not saved: ' . $displayError;
+    }
 } else {
     $_SESSION['error'] = 'Failed to add category.';
 }

@@ -134,22 +134,30 @@ function paystack_request($method, $path, $payload = null)
  * @param string $reference   Unique transaction reference.
  * @param string $callbackUrl URL Paystack redirects to after payment.
  * @param array  $metadata    Optional metadata.
+ * @param array  $channels    Optional: only offer these methods, e.g. ['card', 'mobile_money'].
  */
 function paystack_initialize(
     $email,
     $amount,
     $reference,
     $callbackUrl,
-    $metadata = []
+    $metadata = [],
+    $channels = null
 ) {
-    return paystack_request('POST', '/transaction/initialize', [
+    $payload = [
         'email' => $email,
         'amount' => $amount,
         'currency' => PAYSTACK_CURRENCY,
         'reference' => $reference,
         'callback_url' => $callbackUrl,
         'metadata' => $metadata
-    ]);
+    ];
+
+    if ($channels) {
+        $payload['channels'] = array_values($channels);
+    }
+
+    return paystack_request('POST', '/transaction/initialize', $payload);
 }
 
 
@@ -181,6 +189,6 @@ function paystack_amount($amount)
  */
 function paystack_reference($orderId)
 {
-    return 'CC_' . (int) $orderId . '_' . time() . '_'
+    return 'HM_' . (int) $orderId . '_' . time() . '_'
         . bin2hex(random_bytes(4));
 }

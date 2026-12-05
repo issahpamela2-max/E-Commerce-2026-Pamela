@@ -3,12 +3,26 @@
  * Shared <head> items for every layout (store, admin):
  * form token, favicon, page description and the shared stylesheet.
  * Included by layout/header.php and layout/admin_header.php.
- * Pages may set $pageTitle and
- * $pageDescription before the layout is included.
+ * Pages may set $pageTitle, $pageDescription and $pageImage (a photo URL
+ * for link previews on WhatsApp, Facebook, etc.) before the layout is included.
  */
+$metaDescription = $pageDescription ?? hm_t('store_summary');
+$metaTitle = isset($pageTitle) && $pageTitle !== '' ? $pageTitle . ' | ' . HM_SITE_NAME : HM_SITE_NAME . ' | ' . HM_SITE_TAGLINE;
+$metaImage = $pageImage ?? BASE_URL . 'images/home/hero-living.jpg';
+if (strpos($metaImage, '://') === false) {
+    $metaImage = absolute_url($metaImage);
+}
 ?>
     <?php /* js/app.js reads this token for AJAX POSTs. */ ?>
-    <meta name="csrf-token" content="<?php echo e(cc_csrf_token()); ?>">
-    <meta name="description" content="<?php echo e($pageDescription ?? CC_SITE_NAME . ': ' . CC_SITE_TAGLINE); ?>">
+    <meta name="csrf-token" content="<?php echo e(hm_csrf_token()); ?>">
+    <meta name="description" content="<?php echo e($metaDescription); ?>">
+    <meta name="theme-color" content="#B9573D">
+    <meta property="og:site_name" content="<?php echo e(HM_SITE_NAME); ?>">
+    <meta property="og:type" content="<?php echo isset($pageImage) ? 'product' : 'website'; ?>">
+    <meta property="og:title" content="<?php echo e($metaTitle); ?>">
+    <meta property="og:description" content="<?php echo e($metaDescription); ?>">
+    <meta property="og:url" content="<?php echo e(absolute_url($_SERVER['REQUEST_URI'] ?? BASE_URL)); ?>">
+    <meta property="og:image" content="<?php echo e($metaImage); ?>">
+    <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="<?php echo BASE_URL; ?>images/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="<?php echo BASE_URL; ?>css/app.css?v=20261122-5">
+    <link rel="stylesheet" href="<?php echo BASE_URL; ?>css/app.css?v=20261128-1">

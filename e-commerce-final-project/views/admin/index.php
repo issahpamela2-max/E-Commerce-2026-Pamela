@@ -1,28 +1,52 @@
 <?php
 require_once __DIR__ . '/../../core/core.php';
-require_once __DIR__ . '/../../controllers/ProductController.php';
+require_once __DIR__ . '/../../controllers/ReportController.php';
 require_once __DIR__ . '/../../controllers/OrderController.php';
 require_once __DIR__ . '/../../controllers/CustomerController.php';
-require_once __DIR__ . '/../../classes/StockClass.php';
+require_once __DIR__ . '/../../controllers/CustomRequestController.php';
+require_once __DIR__ . '/../../controllers/ProductController.php';
+require_once __DIR__ . '/../../controllers/StockController.php';
 
 require_admin();
 
-$productController = new ProductController();
-$orderController = new OrderController();
-$customerController = new CustomerController();
+/*
+ * Admin home: this month's money, what needs doing today (orders to prepare,
+ * pickups waiting, custom requests to quote, balances due), low stock, and the
+ * latest orders and custom requests.
+ */
 
-$products = $productController->getAllProducts();
-$categories = $productController->getAllCategories();
+$reports = new ReportController();
+$monthStart = date('Y-m-01');
+$today = date('Y-m-d');
 
-$productCount = count($products);
-$categoryCount = count($categories);
-$orderCount = $orderController->getOrderCount();
-$paidOrderCount = $orderController->getPaidOrderCount();
-$customerCount = $customerController->getCustomerCount();
+$shop = $reports->shopSummary($monthStart, $today);
+$custom = $reports->customSummary($monthStart, $today);
+$todo = $reports->attention();
 
-$recentProducts = array_slice($products, 0, 6);
-$recentOrders = array_slice($orderController->getAllOrders(), 0, 5);
-$lowStock = (new StockClass())->getLowStock();
+$customerCount = (new CustomerController())->getCustomerCount();
+$productCount = count((new ProductController())->getAllProducts());
+$dashOrders = new OrderController();
+$dashOrders->expireStalePending();
+$recentOrders = array_slice($dashOrders->getAllOrders(), 0, 5);
+$recentRequests = array_slice((new CustomRequestController())->getAllRequests(), 0, 5);
+$lowStock = (new StockController())->getLowStock();
+
+$ordersUrl = BASE_URL . 'views/admin/orders.php';
+$customUrl = BASE_URL . 'views/admin/custom_requests.php';
+
+// Each line: [count, what it means, where to go]. Lines with nothing waiting are hidden.
+$tasks = [
+    [$todo['to_prepare'], 'paid order(s) to start preparing', $ordersUrl],
+    [$todo['to_dispatch'], 'order(s) being prepared for delivery', $ordersUrl],
+    [$todo['to_ready'], 'pickup order(s) being prepared', $ordersUrl],
+    [$todo['awaiting_collection'], 'order(s) ready and waiting to be collected', $ordersUrl],
+    [$todo['on_the_road'], 'order(s) out for delivery', $ordersUrl],
+    [$todo['to_quote'], 'custom request(s) waiting for a quote', $customUrl . '?status=submitted'],
+    [$todo['awaiting_deposit'], 'accepted quote(s) waiting for the deposit', $customUrl . '?status=awaiting_deposit'],
+    [$todo['in_production'], 'custom piece(s) in production', $customUrl . '?status=in_production'],
+    [$todo['ready'], 'custom piece(s) ready, balance or handover due', $customUrl . '?status=ready'],
+];
+$tasks = array_filter($tasks, function ($task) { return $task[0] > 0; });
 
 $pageTitle = 'Dashboard';
 require_once __DIR__ . '/../layout/admin_header.php';
@@ -31,170 +55,144 @@ require_once __DIR__ . '/../layout/admin_header.php';
 <div class="admin-page-header">
     <div>
         <h1>Dashboard</h1>
-        <p>Catalogue, customers, and purchases at a glance.</p>
+        <p>What's happening in the shop and the workshop.</p>
     </div>
+    <a class="admin-btn admin-btn-secondary" href="<?php echo BASE_URL; ?>views/admin/analytics.php">Full analytics</a>
 </div>
 
-<div class="admin-stat-grid">
-    <a class="admin-stat-card" href="<?php echo BASE_URL; ?>views/admin/product.php">
-        <span>Products</span>
-        <strong><?php echo (int) $productCount; ?></strong>
+<div class="admin-stat-grid db-stats">
+    <a class="admin-stat-card db-hero" href="<?php echo BASE_URL; ?>views/admin/analytics.php?<?php echo e(http_build_query(['start_date' => $monthStart, 'end_date' => $today])); ?>">
+        <span>Received this month</span>
+        <strong><?php echo e(hm_money((float) $shop['revenue'] + $custom['received'])); ?></strong>
+        <small>Shop <?php echo e(hm_money($shop['revenue'])); ?> · Custom <?php echo e(hm_money($custom['received'])); ?></small>
     </a>
-    <a class="admin-stat-card" href="<?php echo BASE_URL; ?>views/admin/orders.php">
-        <span>Orders</span>
-        <strong><?php echo (int) $orderCount; ?></strong>
+    <a class="admin-stat-card" href="<?php echo $ordersUrl; ?>">
+        <span>Paid orders this month</span>
+        <strong><?php echo (int) $shop['paid_orders']; ?></strong>
+        <small><?php echo (int) $shop['delivery_orders']; ?> delivery · <?php echo (int) $shop['pickup_orders']; ?> pickup</small>
     </a>
-    <a class="admin-stat-card" href="<?php echo BASE_URL; ?>views/admin/orders.php">
-        <span>Paid orders</span>
-        <strong><?php echo (int) $paidOrderCount; ?></strong>
+    <a class="admin-stat-card" href="<?php echo $customUrl; ?>">
+        <span>Custom requests this month</span>
+        <strong><?php echo (int) $custom['requests']; ?></strong>
+        <small><?php echo (int) $custom['accepted']; ?> accepted</small>
     </a>
     <a class="admin-stat-card" href="<?php echo BASE_URL; ?>views/admin/customers.php">
         <span>Customers</span>
         <strong><?php echo (int) $customerCount; ?></strong>
-    </a>
-    <a class="admin-stat-card" href="<?php echo BASE_URL; ?>views/admin/category.php">
-        <span>Categories</span>
-        <strong><?php echo (int) $categoryCount; ?></strong>
+        <small><?php echo (int) $productCount; ?> products in the shop</small>
     </a>
 </div>
 
-<?php if ($lowStock): ?>
+<div class="db-grid">
+    <section class="admin-card">
+        <div class="admin-card-header"><h2>Needs attention</h2></div>
+        <?php if (!$tasks && !$lowStock): ?>
+            <p class="admin-empty">All caught up. Nothing is waiting for you.</p>
+        <?php else: ?>
+            <ul class="db-tasks">
+                <?php foreach ($tasks as [$count, $text, $url]): ?>
+                    <li><a href="<?php echo e($url); ?>"><b><?php echo (int) $count; ?></b><span><?php echo e($text); ?></span></a></li>
+                <?php endforeach; ?>
+                <?php if ($lowStock): ?>
+                    <li><a href="<?php echo BASE_URL; ?>views/admin/inventory.php?show=low"><b><?php echo count($lowStock); ?></b><span>product option(s) with <?php echo (int) HM_LOW_STOCK; ?> or fewer left</span></a></li>
+                <?php endif; ?>
+            </ul>
+        <?php endif; ?>
+    </section>
+
     <section class="admin-card">
         <div class="admin-card-header">
             <h2>Low stock</h2>
-            <p><?php echo count($lowStock); ?> item<?php echo count($lowStock) === 1 ? '' : 's'; ?> with <?php echo (int) CC_LOW_STOCK; ?> or fewer left.</p>
+            <a href="<?php echo BASE_URL; ?>views/admin/inventory.php">Inventory</a>
         </div>
-        <div class="admin-table-container">
-            <table class="admin-table">
-                <thead>
-                    <tr>
-                        <th>Product</th>
-                        <th>Size</th>
-                        <th>In stock</th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php foreach (array_slice($lowStock, 0, 8) as $row): ?>
-                        <tr>
-                            <td><?php echo e($row['product_title']); ?></td>
-                            <td><?php echo e($row['size_name'] ?? ''); ?></td>
-                            <td><span class="<?php echo (int) $row['stock_qty'] <= 0 ? 'cc-status cc-status--bad' : 'cc-status cc-status--wait'; ?>"><?php echo (int) $row['stock_qty'] <= 0 ? 'Out of stock' : (int) $row['stock_qty'] . ' left'; ?></span></td>
-                            <td><a href="<?php echo BASE_URL; ?>views/admin/product_form.php?edit_id=<?php echo (int) $row['product_id']; ?>">Update stock</a></td>
-                        </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
-        </div>
+        <?php if (!$lowStock): ?>
+            <p class="admin-empty">Every product has more than <?php echo (int) HM_LOW_STOCK; ?> in stock.</p>
+        <?php else: ?>
+            <div class="admin-table-container">
+                <table class="admin-table">
+                    <thead><tr><th>Product</th><th>Option</th><th>In stock</th></tr></thead>
+                    <tbody>
+                        <?php foreach (array_slice($lowStock, 0, 6) as $row): ?>
+                            <tr>
+                                <td><?php echo e($row['product_title']); ?></td>
+                                <td><?php echo e($row['size_name'] ?? '—'); ?></td>
+                                <td><span class="<?php echo (int) $row['stock_qty'] <= 0 ? 'hm-status hm-status--bad' : 'hm-status hm-status--wait'; ?>"><?php echo (int) $row['stock_qty'] <= 0 ? 'Out of stock' : (int) $row['stock_qty'] . ' left'; ?></span></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
     </section>
-<?php endif; ?>
+</div>
 
-<section class="admin-card">
-    <div class="admin-card-header">
-        <h2>Recent orders</h2>
-        <a href="<?php echo BASE_URL; ?>views/admin/orders.php">View all</a>
-    </div>
-
-    <?php if (empty($recentOrders)): ?>
-        <p class="admin-empty">No purchases yet.</p>
-    <?php else: ?>
-        <div class="admin-table-container">
-            <table class="admin-table">
-                <thead>
-                    <tr>
-                        <th>Order</th>
-                        <th>Customer</th>
-                        <th>Total</th>
-                        <th>Status</th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php foreach ($recentOrders as $order): ?>
-                        <?php $paymentStatus = strtolower((string) ($order['payment_status'] ?? 'pending')); ?>
-                        <tr>
-                            <td><?php echo e(cc_order_number($order)); ?></td>
-                            <td><?php echo htmlspecialchars($order['customer_name'] ?? ''); ?></td>
-                            <td>GH₵<?php echo number_format((float) $order['total_amount'], 2); ?></td>
-                            <td><span class="<?php echo cc_order_status_class($order['order_status'] ?? ''); ?>"><?php echo e(cc_order_status_label($order['order_status'] ?? '')); ?></span></td>
-                            <td>
-                                <a href="<?php echo BASE_URL; ?>views/admin/order_view.php?id=<?php echo (int) $order['order_id']; ?>">
-                                    View
-                                </a>
-                            </td>
-                        </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
+<div class="db-grid">
+    <section class="admin-card">
+        <div class="admin-card-header">
+            <h2>Latest orders</h2>
+            <a href="<?php echo $ordersUrl; ?>">View all</a>
         </div>
-    <?php endif; ?>
-</section>
+        <?php if (!$recentOrders): ?>
+            <p class="admin-empty">No orders yet.</p>
+        <?php else: ?>
+            <div class="admin-table-container">
+                <table class="admin-table">
+                    <thead><tr><th>Order</th><th>Customer</th><th>Total</th><th>Status</th></tr></thead>
+                    <tbody>
+                        <?php foreach ($recentOrders as $order): ?>
+                            <tr>
+                                <td><a href="<?php echo BASE_URL; ?>views/admin/order_view.php?id=<?php echo (int) $order['order_id']; ?>"><?php echo e(hm_order_number($order)); ?></a></td>
+                                <td><?php echo e($order['customer_name'] ?? ''); ?></td>
+                                <td><?php echo e(hm_money($order['total_amount'])); ?></td>
+                                <td><span class="<?php echo hm_order_status_class($order['order_status'] ?? ''); ?>"><?php echo e(hm_order_status_label($order['order_status'] ?? '', $order)); ?></span></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+    </section>
 
-<section class="admin-card">
-    <div class="admin-card-header">
-        <h2>Recent products</h2>
-        <p>Quick look at catalogue images and prices.</p>
-    </div>
-
-    <?php if (empty($recentProducts)): ?>
-        <p class="admin-empty">No products yet. Add your first product to get started.</p>
-        <a class="admin-btn admin-btn-primary" href="<?php echo BASE_URL; ?>views/admin/product_form.php">
-            Add product
-        </a>
-    <?php else: ?>
-        <div class="admin-table-container">
-            <table class="admin-table">
-                <thead>
-                    <tr>
-                        <th>Image</th>
-                        <th>Name</th>
-                        <th>Category</th>
-                        <th>Price</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php foreach ($recentProducts as $product): ?>
-                        <tr>
-                            <td>
-                                <?php
-                                $image = trim($product['product_image'] ?? '');
-                                $imagePath = __DIR__ . '/../../images/products/' . basename($image);
-                                ?>
-                                <?php if ($image !== '' && is_file($imagePath)): ?>
-                                    <img
-                                        class="admin-product-thumbnail"
-                                        src="<?php echo BASE_URL; ?>images/products/<?php echo rawurlencode(basename($image)); ?>"
-                                        alt=""
-                                    >
-                                <?php else: ?>
-                                    <span class="admin-thumb-empty">No image</span>
-                                <?php endif; ?>
-                            </td>
-                            <td><?php echo htmlspecialchars($product['product_title']); ?></td>
-                            <td><?php echo htmlspecialchars($product['cat_name'] ?? '—'); ?></td>
-                            <td>GH₵<?php echo number_format((float) $product['product_price'], 2); ?></td>
-                            <td>
-                                <div class="admin-actions admin-actions-links">
-                                    <a href="<?php echo BASE_URL; ?>views/admin/product_form.php?edit_id=<?php echo (int) $product['product_id']; ?>">
-                                        Edit
-                                    </a>
-                                    <form
-                                        action="<?php echo BASE_URL; ?>actions/delete_product_action.php"
-                                        method="POST"
-                                        data-confirm="Delete this product?" data-confirm-text="This cannot be undone." data-confirm-button="Delete product"
-                                    >
-                                        <input type="hidden" name="product_id" value="<?php echo (int) $product['product_id']; ?>">
-                                        <button type="submit" class="admin-link-delete">Delete</button>
-                                    </form>
-                                </div>
-                            </td>
-                        </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
+    <section class="admin-card">
+        <div class="admin-card-header">
+            <h2>Latest custom requests</h2>
+            <a href="<?php echo $customUrl; ?>">View all</a>
         </div>
-    <?php endif; ?>
-</section>
+        <?php if (!$recentRequests): ?>
+            <p class="admin-empty">No custom requests yet.</p>
+        <?php else: ?>
+            <div class="admin-table-container">
+                <table class="admin-table">
+                    <thead><tr><th>Request</th><th>Customer</th><th>Piece</th><th>Status</th></tr></thead>
+                    <tbody>
+                        <?php foreach ($recentRequests as $request): ?>
+                            <tr>
+                                <td><a href="<?php echo BASE_URL; ?>views/admin/custom_request.php?id=<?php echo (int) $request['request_id']; ?>"><?php echo e(hm_custom_number($request)); ?></a></td>
+                                <td><?php echo e($request['customer_name']); ?></td>
+                                <td><?php echo e($request['furniture_type']); ?></td>
+                                <td><span class="<?php echo hm_custom_status_class($request['status']); ?>"><?php echo e(hm_custom_status_label($request['status'])); ?></span></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+    </section>
+</div>
+
+<style>
+.db-stats { grid-template-columns: 1.4fr repeat(3, minmax(0, 1fr)); }
+.db-stats .admin-stat-card small { display: block; margin-top: 6px; font-size: 12.5px; color: var(--brand-grey); }
+.db-stats .admin-stat-card strong { font-size: clamp(20px, 1.8vw, 28px); overflow-wrap: anywhere; }
+.db-hero strong { color: var(--brand-terracotta-deep); }
+.db-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+.db-grid .admin-card { margin-bottom: 0; }
+.db-tasks { list-style: none; margin: 0; padding: 0; }
+.db-tasks li + li { border-top: 1px solid var(--brand-sand); }
+.db-tasks a { display: flex; align-items: center; gap: 14px; padding: 11px 4px; color: var(--brand-charcoal); text-decoration: none; }
+.db-tasks a:hover span { color: var(--brand-terracotta-deep); text-decoration: underline; }
+.db-tasks b { min-width: 34px; height: 34px; display: grid; place-items: center; padding: 0 8px; border-radius: 999px; background: var(--brand-sand); color: var(--brand-terracotta-deep); font-size: 15px; }
+@media (max-width: 1000px) { .db-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .db-grid { grid-template-columns: 1fr; } }
+</style>
 
 <?php require_once __DIR__ . '/../layout/admin_footer.php'; ?>

@@ -10,7 +10,7 @@ require_customer();
 $customer = (new CustomerController())->getCustomer(get_customer_id());
 if (!$customer) {
     // The session points at an account that no longer exists.
-    cc_force_sign_out('We could not find your account. Please sign in again.');
+    hm_force_sign_out('We could not find your account. Please sign in again.');
 }
 
 // Tells the shared settings menu which tab to highlight.
@@ -19,57 +19,70 @@ $pageTitle = 'Your details';
 require_once __DIR__ . '/../layout/header.php';
 ?>
 
-<main class="cc-account">
+<main class="hm-account ac-shell" id="main-content">
     <?php require __DIR__ . '/../layout/account_settings_nav.php'; ?>
 
-        <section class="cc-panel">
+        <section class="hm-panel">
             <h2>Your details</h2>
 
             <form
-                class="cc-form"
+                class="hm-form"
                 action="<?php echo BASE_URL; ?>actions/edit_account_action.php"
                 method="POST"
                 data-ajax
                 novalidate
             >
-                <?php echo cc_csrf_field(); ?>
-                <div class="cc-form-alert" role="alert" hidden></div>
+                <?php echo hm_csrf_field(); ?>
+                <div class="hm-form-alert" role="alert" hidden></div>
 
-                <?php /* cc_old() refills a reloaded form; otherwise fall back to the saved details. */ ?>
-                <div class="cc-field">
+                <?php /* hm_old() refills a reloaded form; otherwise fall back to the saved details. */ ?>
+                <div class="hm-field">
                     <label for="name">Full name</label>
-                    <input type="text" id="name" name="name" value="<?php echo e(cc_old('name', $customer['customer_name'])); ?>" autocomplete="name" maxlength="100" required>
-                    <span class="cc-field-error" data-error-for="name"></span>
+                    <input type="text" id="name" name="name" value="<?php echo e(hm_old('name', $customer['customer_name'])); ?>" autocomplete="name" maxlength="100" required>
+                    <span class="hm-field-error" data-error-for="name"></span>
                 </div>
 
-                <div class="cc-field">
+                <div class="hm-field">
                     <label for="email">Email address</label>
-                    <input type="email" id="email" name="email" value="<?php echo e(cc_old('email', $customer['customer_email'])); ?>" autocomplete="email" maxlength="100" required data-original="<?php echo e($customer['customer_email']); ?>">
-                    <span class="cc-field-error" data-error-for="email"></span>
+                    <input type="email" id="email" name="email" value="<?php echo e(hm_old('email', $customer['customer_email'])); ?>" autocomplete="email" maxlength="100" required data-original="<?php echo e($customer['customer_email']); ?>">
+                    <span class="hm-field-error" data-error-for="email"></span>
                 </div>
 
                 <?php /* Hidden until the email actually changes; the script at the bottom reveals it and the action checks it. */ ?>
-                <div class="cc-field" id="email-password-field" hidden>
+                <div class="hm-field" id="email-password-field" hidden>
                     <label for="current_password">Current password</label>
                     <input type="password" id="current_password" name="current_password" autocomplete="current-password">
-                    <p class="cc-hint">Needed to change your email address.</p>
-                    <span class="cc-field-error" data-error-for="current_password"></span>
+                    <p class="hm-hint">Needed to change your email address.</p>
+                    <span class="hm-field-error" data-error-for="current_password"></span>
                 </div>
 
-                <div class="cc-form-row">
-                    <div class="cc-field">
+                <div class="hm-form-row">
+                    <div class="hm-field">
                         <label for="contact">Phone number</label>
-                        <input type="tel" id="contact" name="contact" value="<?php echo e(cc_old('contact', $customer['customer_contact'])); ?>" autocomplete="tel" required>
-                        <span class="cc-field-error" data-error-for="contact"></span>
+                        <input type="tel" id="contact" name="contact" value="<?php echo e(hm_old('contact', $customer['customer_contact'])); ?>" autocomplete="tel" required>
+                        <span class="hm-field-error" data-error-for="contact"></span>
                     </div>
 
-                    <div class="cc-field">
-                        <span class="cc-label">Country</span>
-                        <div class="cc-fixed-value">Ghana</div>
+                    <div class="hm-field">
+                        <label for="region">Region</label>
+                        <select id="region" name="region" required autocomplete="address-level1">
+                            <option value="">Choose your region</option>
+                            <?php $currentRegion = hm_old('region', $customer['customer_region'] ?? ''); ?>
+                            <?php foreach (HM_GHANA_REGIONS as $regionName): ?>
+                                <option value="<?php echo e($regionName); ?>" <?php echo $currentRegion === $regionName ? 'selected' : ''; ?>><?php echo e($regionName); ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                        <span class="hm-field-error" data-error-for="region"></span>
                     </div>
                 </div>
 
-                <button type="submit" class="cc-button" data-busy="Saving...">Save changes</button>
+                <div class="hm-field">
+                    <label for="city">Town or area <small>(optional)</small></label>
+                    <input type="text" id="city" name="city" value="<?php echo e(hm_old('city', $customer['customer_city'] ?? '')); ?>" maxlength="80" autocomplete="address-level2" placeholder="e.g. Obuasi, Adum or East Legon">
+                    <span class="hm-field-error" data-error-for="city"></span>
+                </div>
+
+                <button type="submit" class="hm-button" data-busy="Saving...">Save changes</button>
             </form>
         </section>
 
@@ -77,7 +90,7 @@ require_once __DIR__ . '/../layout/header.php';
 </div>
 </main>
 
-<script>
+<script <?php echo hm_nonce_attr(); ?>>
 // Ask for the current password only when the email address is being changed.
 (function () {
     var email = document.getElementById('email');
@@ -91,5 +104,5 @@ require_once __DIR__ . '/../layout/header.php';
 </script>
 <?php
 // Refilled values are only needed for the reload, so drop them now.
-cc_forget_old();
+hm_forget_old();
 require_once __DIR__ . '/../layout/footer.php';

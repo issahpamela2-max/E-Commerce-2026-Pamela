@@ -34,8 +34,10 @@ class CustomerController
             $data['name'],
             $data['email'],
             $data['pass'],
-            $data['city'],
-            $data['contact']
+            $data['region'] ?? '',
+            $data['city'] ?? '',
+            $data['contact'] ?? '',
+            $data['google_id'] ?? null
         );
 
         if (!$id) {
@@ -45,10 +47,58 @@ class CustomerController
         return ['success' => true, 'customer' => $this->customer->getCustomerById($id)];
     }
 
+    /**
+     * Sign in with Google, after Google has confirmed the email (core/google_oauth.php).
+     * A linked Google account signs straight in; otherwise an existing customer with
+     * the same verified email is linked; otherwise a new customer account is made.
+     * Staff accounts keep using their password. Returns
+     * ['customer' => row, 'new' => bool] or ['error' => message].
+     */
+    public function signInWithGoogle(array $profile)
+    {
+        $customer = $this->customer->getCustomerByGoogleId($profile['sub']);
+        $isNew = false;
+
+        if (!$customer) {
+            $customer = $this->customer->getCustomerByEmail($profile['email']);
+            if ($customer && ($customer['customer_status'] ?? 'active') === 'active' && (int) $customer['user_role'] !== 1) {
+                $this->customer->linkGoogleId((int) $customer['customer_id'], $profile['sub']);
+            }
+        }
+
+        if ($customer) {
+            if (($customer['customer_status'] ?? 'active') !== 'active') {
+                return ['error' => 'This account has been closed. Contact us if you would like to open it again.'];
+            }
+            if ((int) $customer['user_role'] === 1) {
+                return ['error' => 'Staff accounts sign in with their email and password.'];
+            }
+            return ['customer' => $customer, 'new' => false];
+        }
+
+        // A new customer: the name Google gives (if it is a plain name), and an
+        // unusable random password (they can set one later with "Forgot password").
+        $name = hm_check_name($profile['name']) === '' ? $profile['name'] : ucfirst(strtok($profile['email'], '@'));
+        $name = hm_check_name($name) === '' ? $name : 'Customer';
+        $id = $this->customer->addCustomer($name, $profile['email'], bin2hex(random_bytes(24)), '', '', '', $profile['sub']);
+        if (!$id) {
+            return ['error' => 'We could not create your account. Please try again.'];
+        }
+        $isNew = true;
+
+        return ['customer' => $this->customer->getCustomerById($id), 'new' => $isNew];
+    }
+
     /** The customer row, or false. Wrong email and wrong password give the same result. */
     public function login($email, $pass)
     {
         return $this->customer->login($email, $pass);
+    }
+
+    /** True when a reset link was sent to this account in the last two minutes. */
+    public function resetRecentlySent($customerId)
+    {
+        return $this->customer->resetSentWithin((int) $customerId, 120);
     }
 
     /* ---------- Sign-in attempts ---------- */
@@ -101,7 +151,8 @@ class CustomerController
             $customerId,
             $data['name'],
             $data['email'],
-            $data['city'],
+            $data['region'] ?? '',
+            $data['city'] ?? '',
             $data['contact']
         );
     }

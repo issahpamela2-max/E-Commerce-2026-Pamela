@@ -2,10 +2,13 @@
 require_once __DIR__ . '/../core/core.php';
 require_once __DIR__ . '/../controllers/CartController.php';
 require_once __DIR__ . '/../controllers/CustomerController.php';
+require_once __DIR__ . '/../controllers/DeliveryController.php';
 
 /*
- * Checkout page for signed-in customers. The delivery form goes to
- * actions/process_payment_action.php, which starts the Paystack payment.
+ * Checkout page for signed-in customers. The customer chooses delivery (to an
+ * area with its own fee) or free in-store pickup, then the form goes to
+ * actions/process_payment_action.php, which works out the fee again on the
+ * server and starts the Paystack payment.
  */
 
 // Guests can browse and fill a cart, but they must sign in before paying.
@@ -31,7 +34,7 @@ if (empty($cartItems)) {
 }
 
 if (!$customer) {
-    cc_force_sign_out('We could not find your account. Please sign in again.');
+    hm_force_sign_out('We could not find your account. Please sign in again.');
 }
 
 // Check stock again here: someone else may have bought the item since the cart page.
@@ -46,11 +49,34 @@ foreach ($cartItems as $item) {
     $subtotal += (int) $item['qty'] * (float) $item['product_price'];
 }
 
-// Delivery is arranged with a third-party delivery service and is not charged here.
-$total = $subtotal;
+// Delivery areas grouped by region. What was chosen before a bounced payment is kept.
+$areasByRegion = (new DeliveryController())->getAreasByRegion();
+$hasAreas = !empty($areasByRegion);
+$fulfilment = hm_old('fulfilment', $hasAreas ? 'delivery' : 'pickup') === 'pickup' ? 'pickup' : 'delivery';
+$chosenAreaId = (int) hm_old('delivery_area_id', 0);
 
-// Without test keys the page still loads, but the Pay button stays disabled.
+// The fee shown when the page first loads; the script below updates it as the choice changes.
+$deliveryFee = 0.0;
+if ($fulfilment === 'delivery') {
+    foreach ($areasByRegion as $areas) {
+        foreach ($areas as $area) {
+            if ((int) $area['area_id'] === $chosenAreaId) {
+                $deliveryFee = (float) $area['delivery_fee'];
+            }
+        }
+    }
+}
+$total = $subtotal + $deliveryFee;
+
+// Without test keys the page still loads, but the Pay button stays disabled
+// (unless "Pay with MoMo directly" is switched on in core/momo_config.php).
 $paystackReady = paystack_is_configured();
+$momoReady = momo_is_enabled();
+$canPay = $paystackReady || $momoReady;
+$payMethod = hm_old('payment_method', $paystackReady ? 'paystack' : 'momo');
+if (($payMethod === 'momo' && !$momoReady) || ($payMethod !== 'momo' && !$paystackReady)) {
+    $payMethod = $momoReady && !$paystackReady ? 'momo' : 'paystack';
+}
 
 $pageTitle = 'Checkout';
 require_once __DIR__ . '/layout/header.php';
@@ -58,21 +84,20 @@ require_once __DIR__ . '/layout/header.php';
 
 <main class="shop-page checkout-page">
 
-    <div class="cc-page-nav">
-        <a class="cc-back" href="<?php echo BASE_URL; ?>views/cart.php">Back to cart</a>
-        <div class="cc-page-nav-links">
-            <a href="<?php echo BASE_URL; ?>index.php">Back to home</a>
-        </div>
-    </div>
+    <ol class="ct-steps" aria-label="Checkout steps">
+        <li class="is-done"><b>&#10003;</b><a href="<?php echo BASE_URL; ?>views/cart.php">Cart</a></li>
+        <li class="is-current" aria-current="step"><b>2</b>Delivery &amp; details</li>
+        <li><b>3</b>Payment</li>
+    </ol>
 
     <div class="checkout-heading">
         <div>
             <h1>Checkout</h1>
-            <p>Confirm your delivery details and pay securely with Paystack.</p>
+            <p>Choose delivery or in-store pickup, confirm your details and pay securely<?php echo $momoReady ? ' with Paystack or MoMo' : ' with Paystack'; ?>.</p>
         </div>
     </div>
 
-    <?php if (!$paystackReady): ?>
+    <?php if (!$canPay): ?>
         <div class="checkout-warning">
             Paystack test keys are not configured yet. Add your test keys to
             <code>core/paystack_config.php</code> to enable payment.
@@ -82,22 +107,71 @@ require_once __DIR__ . '/layout/header.php';
     <div class="checkout-grid">
 
         <section class="checkout-form-panel surface-panel">
-            <h2>Delivery details</h2>
-
             <form
                 class="checkout-form"
+                id="checkout-form"
                 action="<?php echo BASE_URL; ?>actions/process_payment_action.php"
                 method="POST"
+                data-checkout
+                data-subtotal="<?php echo e(number_format($subtotal, 2, '.', '')); ?>"
             >
-                <?php echo cc_csrf_field(); ?>
-                <!-- cc_old() refills what was typed when a payment attempt bounced. -->
+                <?php echo hm_csrf_field(); ?>
+
+                <fieldset class="checkout-choice">
+                    <legend><h2>How would you like to get your order?</h2></legend>
+
+                    <label class="checkout-option">
+                        <input type="radio" name="fulfilment" value="delivery" <?php echo $fulfilment === 'delivery' ? 'checked' : ''; ?> <?php echo $hasAreas ? '' : 'disabled'; ?> data-fulfilment>
+                        <span>
+                            <strong>Delivery</strong>
+                            <small><?php echo $hasAreas ? 'To your door anywhere in Ghana. The fee depends on your area.' : 'Delivery is not available at the moment.'; ?></small>
+                        </span>
+                    </label>
+
+                    <label class="checkout-option">
+                        <input type="radio" name="fulfilment" value="pickup" <?php echo $fulfilment === 'pickup' ? 'checked' : ''; ?> data-fulfilment>
+                        <span>
+                            <strong>In-store pickup <em>Free</em></strong>
+                            <small>Collect from our workshop in <?php echo e(HM_STUDIO_LOCATION); ?>. We'll email you when it's ready.</small>
+                        </span>
+                    </label>
+                </fieldset>
+
+                <div class="checkout-field" data-delivery-only>
+                    <label for="delivery_area_id">Delivery area</label>
+                    <select id="delivery_area_id" name="delivery_area_id" data-area <?php echo $fulfilment === 'delivery' ? 'required' : ''; ?>>
+                        <option value="">Choose your area</option>
+                        <?php foreach ($areasByRegion as $region => $areas): ?>
+                            <optgroup label="<?php echo e($region); ?>">
+                                <?php foreach ($areas as $area): ?>
+                                    <option
+                                        value="<?php echo (int) $area['area_id']; ?>"
+                                        data-fee="<?php echo e(number_format((float) $area['delivery_fee'], 2, '.', '')); ?>"
+                                        <?php echo (int) $area['area_id'] === $chosenAreaId ? 'selected' : ''; ?>
+                                    ><?php echo e($area['area_name'] . ' · ' . hm_money($area['delivery_fee']) . (!empty($area['delivery_days']) ? ' · ' . $area['delivery_days'] : '')); ?></option>
+                                <?php endforeach; ?>
+                            </optgroup>
+                        <?php endforeach; ?>
+                    </select>
+                    <small>Large furniture is delivered by our own team or a trusted partner, who will call before arriving.</small>
+                </div>
+
+                <div class="checkout-pickup-note" data-pickup-only>
+                    <strong>Pickup from our workshop</strong>
+                    <span><?php echo e(HM_STUDIO_LOCATION); ?></span>
+                    <span><?php echo e(HM_CONTACT_HOURS); ?></span>
+                    <span>Bring your order number. Someone else can collect it if you put their name below.</span>
+                </div>
+
+                <h2 class="checkout-subhead">Your details</h2>
+                <!-- hm_old() refills what was typed when a payment attempt bounced. -->
                 <div class="checkout-field">
                     <label for="delivery_name">Full name</label>
                     <input
                         type="text"
                         id="delivery_name"
                         name="delivery_name"
-                        value="<?php echo e(cc_old('delivery_name', $customer['customer_name'])); ?>"
+                        value="<?php echo e(hm_old('delivery_name', $customer['customer_name'])); ?>"
                         autocomplete="name"
                         required
                     >
@@ -111,7 +185,7 @@ require_once __DIR__ . '/layout/header.php';
                         value="<?php echo htmlspecialchars($customer['customer_email']); ?>"
                         readonly
                     >
-                    <small>Paystack will send the payment receipt to this address.</small>
+                    <small>We send your receipt to this address.</small>
                 </div>
 
                 <div class="checkout-field">
@@ -120,48 +194,77 @@ require_once __DIR__ . '/layout/header.php';
                         type="tel"
                         id="delivery_phone"
                         name="delivery_phone"
-                        value="<?php echo e(cc_old('delivery_phone', $customer['customer_contact'])); ?>"
+                        value="<?php echo e(hm_old('delivery_phone', $customer['customer_contact'])); ?>"
                         autocomplete="tel"
                         placeholder="024 123 4567"
                         required
                     >
-                    <small>The rider calls this number on arrival.</small>
+                    <small>We call this number about your order<span data-delivery-only> and when the delivery arrives</span>.</small>
                 </div>
 
-                <div class="checkout-field">
+                <div class="checkout-field" data-delivery-only>
                     <label for="delivery_address">Delivery address</label>
                     <textarea
                         id="delivery_address"
                         name="delivery_address"
-                        placeholder="Area, house number, street and a nearby landmark"
+                        placeholder="Town, house number, street and a nearby landmark"
                         autocomplete="street-address"
                         maxlength="255"
-                        required
-                    ><?php echo e(cc_old('delivery_address')); ?></textarea>
-                    <small>Tell us where to deliver your order.</small>
+                        data-address
+                        <?php echo $fulfilment === 'delivery' ? 'required' : ''; ?>
+                    ><?php echo e(hm_old('delivery_address')); ?></textarea>
+                    <small>Include a landmark so the driver can find you.</small>
                 </div>
 
                 <div class="checkout-field">
-                    <label for="delivery_notes">Delivery notes (optional)</label>
+                    <label for="delivery_notes">Notes (optional)</label>
                     <textarea
                         id="delivery_notes"
                         name="delivery_notes"
-                        placeholder="Any instructions for the rider"
+                        placeholder="Anything we should know, such as stairs, gate codes or a pickup time"
                         maxlength="255"
-                    ><?php echo e(cc_old('delivery_notes')); ?></textarea>
+                    ><?php echo e(hm_old('delivery_notes')); ?></textarea>
                 </div>
+
+                <?php if ($momoReady): ?>
+                    <fieldset class="checkout-choice checkout-pay-choice">
+                        <legend><h2>How would you like to pay?</h2></legend>
+
+                        <label class="checkout-option">
+                            <input type="radio" name="payment_method" value="paystack" <?php echo $payMethod === 'paystack' ? 'checked' : ''; ?> <?php echo $paystackReady ? '' : 'disabled'; ?> data-pay-method>
+                            <span>
+                                <strong>Card or MoMo with Paystack</strong>
+                                <small><?php echo $paystackReady ? 'Pay on Paystack\'s secure page. Confirmed straight away.' : 'Not available at the moment.'; ?></small>
+                            </span>
+                        </label>
+
+                        <label class="checkout-option">
+                            <input type="radio" name="payment_method" value="momo" <?php echo $payMethod === 'momo' ? 'checked' : ''; ?> data-pay-method>
+                            <span>
+                                <strong>Pay with MoMo directly</strong>
+                                <small>Send the total to our <?php echo e(MOMO_NETWORK); ?> MoMo number from your phone. We confirm it, then email your receipt.</small>
+                            </span>
+                        </label>
+                    </fieldset>
+                <?php endif; ?>
 
                 <button
                     type="submit"
                     class="checkout-pay-btn"
-                    <?php echo $paystackReady ? '' : 'disabled'; ?>
+                    <?php echo $canPay ? '' : 'disabled'; ?>
+                    data-pay-button
                 >
-                    Pay <?php echo e(cc_money($total)); ?> with Paystack
+                    <span data-pay-text="paystack" <?php echo $payMethod === 'paystack' ? '' : 'hidden'; ?>>Pay <span data-total-label><?php echo e(hm_money($total)); ?></span> with Paystack</span>
+                    <span data-pay-text="momo" <?php echo $payMethod === 'momo' ? '' : 'hidden'; ?>>Continue to pay <span data-total-label><?php echo e(hm_money($total)); ?></span> by MoMo</span>
                 </button>
 
-                <p class="checkout-secure-note">
+                <p class="checkout-secure-note" data-pay-note="paystack" <?php echo $payMethod === 'paystack' ? '' : 'hidden'; ?>>
                     Payments are processed by Paystack. We do not store
                     your card details.
+                </p>
+                <p class="checkout-secure-note" data-pay-note="momo" <?php echo $payMethod === 'momo' ? '' : 'hidden'; ?>>
+                    Your items are reserved while you pay. You enter your PIN only on
+                    your own phone, never on this website.
                 </p>
             </form>
         </section>
@@ -172,7 +275,7 @@ require_once __DIR__ . '/layout/header.php';
             <ul class="checkout-items">
                 <?php foreach ($cartItems as $item): ?>
                     <?php
-                    $lineImage = cc_cart_image($item, (string) ($item['size_name'] ?? ''));
+                    $lineImage = hm_cart_image($item, (string) ($item['size_name'] ?? ''));
                     $hasImage = $lineImage !== null;
                     ?>
                     <li class="checkout-line">
@@ -189,7 +292,7 @@ require_once __DIR__ . '/layout/header.php';
                         <div class="checkout-line-copy">
                             <strong><?php echo htmlspecialchars($item['product_title']); ?></strong>
                             <span>
-                                <?php if (!empty($item['size_name'])): ?>Size: <?php echo htmlspecialchars(cc_size_label($item['size_name'])); ?>, <?php endif; ?>
+                                <?php if (!empty($item['size_name'])): ?><?php echo htmlspecialchars(hm_option_label($item)); ?>, <?php endif; ?>
                                 Qty <?php echo (int) $item['qty']; ?>
                             </span>
                         </div>
@@ -211,14 +314,41 @@ require_once __DIR__ . '/layout/header.php';
                 <span>GH₵<?php echo number_format($subtotal, 2); ?></span>
             </div>
 
+            <!-- Promo code: belongs to the checkout form through form="checkout-form". -->
+            <div class="checkout-promo" data-promo data-check-url="<?php echo BASE_URL; ?>actions/check_promo_action.php">
+                <label for="promo_code">Promo code</label>
+                <div class="checkout-promo-row">
+                    <input type="text" id="promo_code" name="promo_code" form="checkout-form" maxlength="30"
+                           autocomplete="off" spellcheck="false" placeholder="e.g. WELCOME10"
+                           value="<?php echo e(hm_old('promo_code')); ?>" data-promo-input>
+                    <button type="button" class="checkout-promo-apply" data-promo-apply>Apply</button>
+                </div>
+                <p class="checkout-promo-note" data-promo-note aria-live="polite"></p>
+            </div>
+
+            <div class="checkout-summary-row checkout-discount" data-discount-row hidden>
+                <span>Discount <small data-discount-code></small></span>
+                <span data-discount-label></span>
+            </div>
+
+            <div class="checkout-summary-row">
+                <span data-fee-name><?php echo $fulfilment === 'pickup' ? 'In-store pickup' : 'Delivery'; ?></span>
+                <span data-fee-label><?php
+                    echo $fulfilment === 'pickup'
+                        ? 'Free'
+                        : ($chosenAreaId > 0 ? e(hm_money($deliveryFee)) : 'Choose an area');
+                ?></span>
+            </div>
+
             <div class="checkout-summary-row checkout-total">
                 <span>Total</span>
-                <span><?php echo e(cc_money($total)); ?></span>
+                <span data-total-label><?php echo e(hm_money($total)); ?></span>
             </div>
 
             <p class="checkout-delivery-note">
-                Delivery is handled by our delivery partner, who will contact you
-                to arrange it. The delivery charge is not paid here.
+                The delivery fee is paid with your order. Delivery times are
+                estimates and start once your order is ready; made-to-order
+                pieces take longer.
             </p>
         </aside>
 
@@ -226,7 +356,116 @@ require_once __DIR__ . '/layout/header.php';
 
 </main>
 
+<script <?php echo hm_nonce_attr(); ?>>
+/* Shows the fields for delivery or pickup and keeps the fee and total up to date.
+   The server works the fee out again, so this only affects what is displayed. */
+(function () {
+    var form = document.querySelector('[data-checkout]');
+    if (!form) { return; }
+
+    var subtotal = parseFloat(form.getAttribute('data-subtotal')) || 0;
+    var radios = form.querySelectorAll('[data-fulfilment]');
+    var area = form.querySelector('[data-area]');
+    var address = form.querySelector('[data-address]');
+
+    function money(amount) {
+        return 'GH₵' + amount.toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function update() {
+        var checked = form.querySelector('[data-fulfilment]:checked');
+        var pickup = checked && checked.value === 'pickup';
+
+        document.querySelectorAll('[data-delivery-only]').forEach(function (el) { el.hidden = pickup; });
+        document.querySelectorAll('[data-pickup-only]').forEach(function (el) { el.hidden = !pickup; });
+        area.required = !pickup;
+        address.required = !pickup;
+
+        var option = area.options[area.selectedIndex];
+        var hasArea = !pickup && option && option.value !== '';
+        var fee = hasArea ? parseFloat(option.getAttribute('data-fee')) || 0 : 0;
+
+        document.querySelector('[data-fee-name]').textContent = pickup ? 'In-store pickup' : 'Delivery';
+        document.querySelector('[data-fee-label]').textContent = pickup ? 'Free' : (hasArea ? money(fee) : 'Choose an area');
+        document.querySelectorAll('[data-total-label]').forEach(function (el) {
+            el.textContent = money(subtotal - discount + fee);
+        });
+    }
+
+    /* Paystack or MoMo directly: the button and the note under it follow the choice. */
+    function showPayMethod() {
+        var chosen = form.querySelector('[data-pay-method]:checked');
+        var method = chosen ? chosen.value : 'paystack';
+        form.querySelectorAll('[data-pay-text], [data-pay-note]').forEach(function (el) {
+            el.hidden = (el.dataset.payText || el.dataset.payNote) !== method;
+        });
+    }
+    form.querySelectorAll('[data-pay-method]').forEach(function (r) { r.addEventListener('change', showPayMethod); });
+
+    /* Promo code: the server checks it against the cart and returns the discount. */
+    var discount = 0;
+    var promo = document.querySelector('[data-promo]');
+    var promoInput = promo.querySelector('[data-promo-input]');
+    var promoButton = promo.querySelector('[data-promo-apply]');
+    var promoNote = promo.querySelector('[data-promo-note]');
+    var discountRow = document.querySelector('[data-discount-row]');
+
+    function setDiscount(amount, code, label) {
+        discount = amount;
+        discountRow.hidden = amount <= 0;
+        document.querySelector('[data-discount-code]').textContent = code ? '(' + code + ')' : '';
+        document.querySelector('[data-discount-label]').textContent = label ? '−' + label : '';
+        update();
+    }
+
+    function applyPromo() {
+        var code = promoInput.value.trim();
+        promoNote.className = 'checkout-promo-note';
+        if (code === '') {
+            setDiscount(0);
+            promoNote.textContent = '';
+            return;
+        }
+        promoButton.disabled = true;
+        var body = new FormData();
+        body.append('promo_code', code);
+        hmFetch(promo.dataset.checkUrl, { method: 'POST', body: body })
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                if (data.ok) {
+                    promoInput.value = data.code;
+                    setDiscount(parseFloat(data.discount) || 0, data.code, data.label);
+                    promoNote.textContent = data.message;
+                    promoNote.classList.add('is-ok');
+                } else {
+                    setDiscount(0);
+                    promoNote.textContent = data.message || 'That promo code is not valid.';
+                    promoNote.classList.add('is-error');
+                }
+            })
+            .catch(function () {
+                promoNote.textContent = 'We could not check the code. You can still pay; it will be checked then.';
+            })
+            .then(function () { promoButton.disabled = false; });
+    }
+
+    promoButton.addEventListener('click', applyPromo);
+    promoInput.addEventListener('keydown', function (e) {
+        // Enter applies the code instead of sending the whole checkout form.
+        if (e.key === 'Enter') { e.preventDefault(); applyPromo(); }
+    });
+    promoInput.addEventListener('input', function () {
+        if (discount > 0) { setDiscount(0); promoNote.textContent = 'Press Apply to use this code.'; }
+    });
+
+    radios.forEach(function (radio) { radio.addEventListener('change', update); });
+    area.addEventListener('change', update);
+    update();
+    if (promoInput.value.trim() !== '') { applyPromo(); }
+})();
+</script>
+
 <?php
 // Done with the old form values once the page has been drawn.
-cc_forget_old();
+hm_forget_old();
 require_once __DIR__ . '/layout/footer.php';

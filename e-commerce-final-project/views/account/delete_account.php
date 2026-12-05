@@ -15,28 +15,28 @@ $pageTitle = 'Close account';
 require_once __DIR__ . '/../layout/header.php';
 ?>
 
-<main class="cc-account">
+<main class="hm-account ac-shell" id="main-content">
     <?php require __DIR__ . '/../layout/account_settings_nav.php'; ?>
 
-        <section class="cc-panel cc-danger-panel">
+        <section class="hm-panel hm-danger-panel">
             <h2>Close your account</h2>
 
-            <ul class="cc-danger-list">
+            <ul class="hm-danger-list">
                 <li>You will be signed out and will not be able to sign in again with this account.</li>
                 <li>Your name, email address, phone number, and saved cart are removed.</li>
                 <li>Records of past orders and payments are kept without your personal details, as the law requires for sales records.</li>
             </ul>
 
             <?php if ($ordersInProgress > 0): ?>
-                <p class="cc-form-alert">
+                <p class="hm-form-alert">
                     You have <?php echo $ordersInProgress === 1 ? 'an order' : $ordersInProgress . ' orders'; ?> on the way.
                     You can close your account once <?php echo $ordersInProgress === 1 ? 'it has' : 'they have'; ?> been delivered.
                 </p>
-                <p><a class="cc-link" href="<?php echo BASE_URL; ?>views/account/orders.php">View my orders</a></p>
+                <p><a class="hm-link" href="<?php echo BASE_URL; ?>views/account/orders.php">View my orders</a></p>
             <?php else: ?>
                 <?php /* Closing needs the typed confirmation and the current password; the action keeps sales records. */ ?>
                 <form
-                    class="cc-form"
+                    class="hm-form"
                     action="<?php echo BASE_URL; ?>actions/delete_account_action.php"
                     method="POST"
                     data-ajax
@@ -45,16 +45,16 @@ require_once __DIR__ . '/../layout/header.php';
                     data-confirm-button="Close my account"
                     novalidate
                 >
-                    <?php echo cc_csrf_field(); ?>
-                    <div class="cc-form-alert" role="alert" hidden></div>
+                    <?php echo hm_csrf_field(); ?>
+                    <div class="hm-form-alert" role="alert" hidden></div>
 
-                    <div class="cc-field">
+                    <div class="hm-field">
                         <label for="current_password">Enter your password to confirm</label>
                         <input type="password" id="current_password" name="current_password" autocomplete="current-password" required>
-                        <span class="cc-field-error" data-error-for="current_password"></span>
+                        <span class="hm-field-error" data-error-for="current_password"></span>
                     </div>
 
-                    <button type="submit" class="cc-button cc-button--danger" data-busy="Closing...">Close my account</button>
+                    <button type="submit" class="hm-button hm-button--danger" data-busy="Closing...">Close my account</button>
                 </form>
             <?php endif; ?>
         </section>

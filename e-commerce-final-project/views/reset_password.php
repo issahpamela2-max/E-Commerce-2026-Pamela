@@ -12,40 +12,41 @@ $pageTitle = 'Choose a new password';
 require_once __DIR__ . '/layout/header.php';
 ?>
 
-<main class="cc-auth">
-    <div class="cc-auth-card">
+<main class="hm-auth au-split" id="main-content">
+    <?php require __DIR__ . '/layout/auth_aside.php'; ?>
+    <div class="hm-auth-card">
         <?php /* No matching row means used up, expired, or just a bad token. */ ?>
         <?php if (!$reset): ?>
             <h1>This link has expired</h1>
-            <p class="cc-auth-lead">Password reset links work once, for one hour. Ask for a new link to continue.</p>
-            <a class="cc-button cc-button--block" href="<?php echo BASE_URL; ?>views/forgot_password.php">Send a new link</a>
-            <p class="cc-auth-switch">
-                <a class="cc-link" href="<?php echo BASE_URL; ?>views/login.php">Back to sign in</a>
+            <p class="hm-auth-lead">Password reset links work once, for one hour. Ask for a new link to continue.</p>
+            <a class="hm-button hm-button--block" href="<?php echo BASE_URL; ?>views/forgot_password.php">Send a new link</a>
+            <p class="hm-auth-switch">
+                <a class="hm-link" href="<?php echo BASE_URL; ?>views/login.php">Back to sign in</a>
             </p>
         <?php else: ?>
             <h1>Choose a new password</h1>
             <?php /* The email comes from the reset row, so they know which account this is. */ ?>
-            <p class="cc-auth-lead">For the account <?php echo e($reset['customer_email']); ?>.</p>
+            <p class="hm-auth-lead">For the account <?php echo e($reset['customer_email']); ?>.</p>
 
             <form
-                class="cc-form"
+                class="hm-form"
                 action="<?php echo BASE_URL; ?>actions/reset_password_action.php"
                 method="POST"
                 data-ajax
                 novalidate
             >
-                <?php echo cc_csrf_field(); ?>
+                <?php echo hm_csrf_field(); ?>
                 <?php /* The token goes back in the POST so the action can check it again. */ ?>
                 <input type="hidden" name="token" value="<?php echo e($token); ?>">
-                <div class="cc-form-alert" role="alert" hidden></div>
+                <div class="hm-form-alert" role="alert" hidden></div>
 
-                <div class="cc-field">
+                <div class="hm-field">
                     <label for="pass">New password</label>
                     <input type="password" id="pass" name="pass" autocomplete="new-password" required data-password-rules="reset-rules">
-                    <span class="cc-field-error" data-error-for="pass"></span>
+                    <span class="hm-field-error" data-error-for="pass"></span>
                 </div>
 
-                <ul class="cc-password-rules" id="reset-rules" aria-label="Password rules">
+                <ul class="hm-password-rules" id="reset-rules" aria-label="Password rules">
                     <li data-rule="length">At least 8 characters</li>
                     <li data-rule="upper">An uppercase letter</li>
                     <li data-rule="lower">A lowercase letter</li>
@@ -53,13 +54,13 @@ require_once __DIR__ . '/layout/header.php';
                     <li data-rule="symbol">A symbol, such as ! or @</li>
                 </ul>
 
-                <div class="cc-field">
+                <div class="hm-field">
                     <label for="pass_confirm">Confirm new password</label>
                     <input type="password" id="pass_confirm" name="pass_confirm" autocomplete="new-password" required data-match="pass">
-                    <span class="cc-field-error" data-error-for="pass_confirm"></span>
+                    <span class="hm-field-error" data-error-for="pass_confirm"></span>
                 </div>
 
-                <button type="submit" class="cc-button" data-busy="Saving...">Save new password</button>
+                <button type="submit" class="hm-button" data-busy="Saving...">Save new password</button>
             </form>
         <?php endif; ?>
     </div>

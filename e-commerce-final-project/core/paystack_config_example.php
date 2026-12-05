@@ -18,8 +18,4 @@ define('PAYSTACK_SECRET_KEY', '');
 
 define('PAYSTACK_CURRENCY', 'GHS');
 
-/* Flat delivery fee in Ghana cedis. */
-define('DELIVERY_FEE', 20.00);
-
-/* Orders at or above this subtotal get free delivery. */
-define('FREE_DELIVERY_THRESHOLD', 300.00);
+/* Delivery fees are set per area in Admin > Sales > Delivery areas. */

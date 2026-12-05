@@ -3,7 +3,8 @@
  *
  * - Adds the form token (csrf_token) to every POST form.
  * - Show / hide button on every password field.
- * - Styled notices and confirmations (SweetAlert2) instead of browser pop-ups.
+ * - Homely notices (corner cards) and confirmations (a styled <dialog>)
+ *   instead of browser pop-ups. No outside library is needed.
  * - Back links that return to the previous page inside the site.
  * - Forms marked data-ajax are sent without reloading the page, so what the
  *   person typed stays in the fields when there is an error.
@@ -13,68 +14,124 @@
 
     var tokenMeta = document.querySelector('meta[name="csrf-token"]');
     var csrfToken = tokenMeta ? tokenMeta.getAttribute('content') : '';
-    var hasSwal = typeof window.Swal !== 'undefined';
+    /** Builds an element: el('p', 'class names', 'text'). Text is never read as HTML. */
+    function el(tag, className, text) {
+        var node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text) node.textContent = text;
+        return node;
+    }
 
-    /* ---------- Styled dialogs ---------- */
+    /* ---------- Notices (corner cards) ---------- */
 
-    var dialog = hasSwal ? Swal.mixin({
-        buttonsStyling: false,
-        customClass: {
-            popup: 'cc-swal',
-            title: 'cc-swal-title',
-            htmlContainer: 'cc-swal-text',
-            confirmButton: 'cc-button cc-button--primary',
-            cancelButton: 'cc-button cc-button--outline',
-            denyButton: 'cc-button cc-button--outline',
-            actions: 'cc-swal-actions'
-        }
-    }) : null;
-
-    var toast = hasSwal ? Swal.mixin({
-        toast: true,
-        position: 'top-end',
-        showConfirmButton: false,
-        showCloseButton: true,
-        timer: 4500,
-        timerProgressBar: true,
-        customClass: { popup: 'cc-toast' }
-    }) : null;
+    var toastIcons = {
+        success: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+        error: '<path d="M12 7v6M12 16.5v.5"/><circle cx="12" cy="12" r="9"/>',
+        warning: '<path d="M12 8v5M12 16.5v.5"/><path d="M10.3 4.3L2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0z"/>',
+        info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.5"/>'
+    };
+    var toastBox = null;
 
     /** Short notice in the corner. type: success, error, info, warning. */
-    window.ccNotify = function (message, type) {
+    window.hmNotify = function (message, type) {
         if (!message) return;
-        if (toast) {
-            toast.fire({ icon: type || 'success', title: message, timer: type === 'error' ? 8000 : 4500 });
-        } else {
-            window.alert(message);
+        type = toastIcons[type] ? type : 'success';
+        if (!toastBox) {
+            toastBox = el('div', 'hm-toasts');
+            toastBox.setAttribute('aria-live', 'polite');
+            document.body.appendChild(toastBox);
         }
+
+        var card = el('div', 'hm-toast hm-toast--' + type);
+        card.setAttribute('role', type === 'error' ? 'alert' : 'status');
+        var icon = el('span', 'hm-toast-icon');
+        icon.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + toastIcons[type] + '</svg>';
+        var close = el('button', 'hm-toast-close', '×');
+        close.type = 'button';
+        close.setAttribute('aria-label', 'Close notice');
+        card.appendChild(icon);
+        card.appendChild(el('p', 'hm-toast-text', message));
+        card.appendChild(close);
+        toastBox.appendChild(card);
+
+        // Errors stay longer; hovering keeps any notice open.
+        var timer;
+        function remove() {
+            clearTimeout(timer);
+            card.classList.add('is-leaving');
+            setTimeout(function () { card.remove(); }, 200);
+        }
+        function start() { timer = setTimeout(remove, type === 'error' ? 8000 : 4500); }
+        close.addEventListener('click', remove);
+        card.addEventListener('mouseenter', function () { clearTimeout(timer); });
+        card.addEventListener('mouseleave', start);
+        start();
     };
 
-    /** Notice that needs an OK. */
-    window.ccAlert = function (message, title, type) {
-        if (dialog) {
-            return dialog.fire({ icon: type || 'info', title: title || '', text: message, confirmButtonText: 'OK' });
+    /* ---------- Dialogs (alerts and confirmations) ---------- */
+
+    /**
+     * Opens a Homely dialog and resolves to true (confirmed) or false.
+     * Uses the browser's own <dialog>, which traps focus and closes on Escape.
+     */
+    function openDialog(options) {
+        if (typeof HTMLDialogElement === 'undefined') {
+            return Promise.resolve(options.cancelText
+                ? window.confirm(options.text || options.title)
+                : (window.alert(options.text || options.title), true));
         }
-        window.alert(message);
-        return Promise.resolve();
+        return new Promise(function (resolve) {
+            var box = el('dialog', 'hm-dialog hm-dialog--' + (options.icon || 'warning'));
+            box.setAttribute('aria-labelledby', 'hm-dialog-title');
+            var title = el('h2', 'hm-dialog-title', options.title || 'Are you sure?');
+            title.id = 'hm-dialog-title';
+            box.appendChild(title);
+            if (options.text) box.appendChild(el('p', 'hm-dialog-text', options.text));
+
+            var actions = el('div', 'hm-dialog-actions');
+            var cancel = null;
+            if (options.cancelText) {
+                cancel = el('button', 'hm-button hm-button--outline', options.cancelText);
+                cancel.type = 'button';
+                cancel.addEventListener('click', function () { box.close('cancel'); });
+                actions.appendChild(cancel);
+            }
+            var ok = el('button', 'hm-button' + (options.icon === 'warning' ? ' hm-button--danger' : ''), options.confirmText || 'OK');
+            ok.type = 'button';
+            ok.addEventListener('click', function () { box.close('ok'); });
+            actions.appendChild(ok);
+            box.appendChild(actions);
+
+            box.addEventListener('close', function () {
+                resolve(box.returnValue === 'ok');
+                box.remove();
+            });
+            // A click on the dimmed background counts as Cancel.
+            box.addEventListener('click', function (event) {
+                if (event.target === box) box.close('cancel');
+            });
+
+            document.body.appendChild(box);
+            box.showModal();
+            (cancel || ok).focus();
+        });
+    }
+
+    /** Notice that needs an OK. */
+    window.hmAlert = function (message, title, type) {
+        return openDialog({ title: title || message, text: title ? message : '', icon: type || 'info', confirmText: 'OK' });
     };
 
     /** Asks to confirm. Resolves to true or false. */
-    window.ccConfirm = function (options) {
+    window.hmConfirm = function (options) {
         options = options || {};
-        if (!dialog) {
-            return Promise.resolve(window.confirm(options.text || options.title || 'Are you sure?'));
-        }
-        return dialog.fire({
-            icon: options.icon || 'warning',
+        return openDialog({
             title: options.title || 'Are you sure?',
             text: options.text || '',
-            showCancelButton: true,
-            confirmButtonText: options.confirmText || 'Yes, continue',
-            cancelButtonText: options.cancelText || 'Cancel',
-            reverseButtons: true,
-            focusCancel: true
-        }).then(function (result) { return result.isConfirmed; });
+            icon: options.icon || 'warning',
+            confirmText: options.confirmText || 'Yes, continue',
+            cancelText: options.cancelText || 'Cancel'
+        });
     };
 
     /* ---------- Form tokens ---------- */
@@ -93,7 +150,7 @@
     document.addEventListener('submit', function (event) { addToken(event.target); }, true);
 
     /** fetch() that sends the token and asks for JSON. */
-    window.ccFetch = function (url, options) {
+    window.hmFetch = function (url, options) {
         options = options || {};
         options.headers = Object.assign({
             'X-CSRF-Token': csrfToken,
@@ -110,16 +167,16 @@
     var eyeShut = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 
     document.querySelectorAll('input[type="password"]').forEach(function (input) {
-        if (input.dataset.noToggle !== undefined || input.closest('.cc-password')) return;
+        if (input.dataset.noToggle !== undefined || input.closest('.hm-password')) return;
 
         var wrap = document.createElement('div');
-        wrap.className = 'cc-password';
+        wrap.className = 'hm-password';
         input.parentNode.insertBefore(wrap, input);
         wrap.appendChild(input);
 
         var button = document.createElement('button');
         button.type = 'button';
-        button.className = 'cc-password-toggle';
+        button.className = 'hm-password-toggle';
         button.setAttribute('aria-label', 'Show password');
         button.setAttribute('aria-pressed', 'false');
         button.innerHTML = eyeOpen;
@@ -151,7 +208,7 @@
         if (!form.dataset || form.dataset.confirm === undefined || form.dataset.confirmed === '1') return;
         event.preventDefault();
         var submitter = event.submitter;
-        ccConfirm(confirmOptions(form)).then(function (ok) {
+        hmConfirm(confirmOptions(form)).then(function (ok) {
             if (!ok) return;
             form.dataset.confirmed = '1';
             if (submitter && submitter.name) {
@@ -173,7 +230,7 @@
         var link = event.target.closest('a[data-confirm]');
         if (!link) return;
         event.preventDefault();
-        ccConfirm(confirmOptions(link)).then(function (ok) {
+        hmConfirm(confirmOptions(link)).then(function (ok) {
             if (ok) window.location.href = link.href;
         });
     });
@@ -196,9 +253,9 @@
     // The action replies with JSON: { ok, message, errors: { field: text }, redirect }.
 
     function clearErrors(form) {
-        form.querySelectorAll('.cc-field-error').forEach(function (el) { el.textContent = ''; });
+        form.querySelectorAll('.hm-field-error').forEach(function (el) { el.textContent = ''; });
         form.querySelectorAll('[aria-invalid="true"]').forEach(function (el) { el.removeAttribute('aria-invalid'); });
-        var box = form.querySelector('.cc-form-alert');
+        var box = form.querySelector('.hm-form-alert');
         if (box) { box.hidden = true; box.textContent = ''; }
     }
 
@@ -214,12 +271,12 @@
             if (holder) holder.textContent = data.errors[name];
         });
         if (data.message) {
-            var box = form.querySelector('.cc-form-alert');
+            var box = form.querySelector('.hm-form-alert');
             if (box) {
                 box.textContent = data.message;
                 box.hidden = false;
             } else {
-                ccNotify(data.message, 'error');
+                hmNotify(data.message, 'error');
             }
         }
         if (first) first.focus();
@@ -241,7 +298,7 @@
         }
         clearErrors(form);
 
-        ccFetch(form.action, { method: 'POST', body: new FormData(form) })
+        hmFetch(form.action, { method: 'POST', body: new FormData(form) })
             .then(function (response) {
                 return response.json().catch(function () {
                     return { ok: false, message: 'Something went wrong. Please try again.' };
@@ -253,7 +310,7 @@
                         window.location.href = data.redirect;
                         return;
                     }
-                    if (data.message) ccNotify(data.message, 'success');
+                    if (data.message) hmNotify(data.message, 'success');
                     if (form.dataset.resetOnSuccess !== undefined) form.reset();
                 } else {
                     showErrors(form, data);
@@ -270,11 +327,11 @@
 
     /* ---------- Messages from the previous page ---------- */
 
-    var flash = document.getElementById('cc-flash');
+    var flash = document.getElementById('hm-flash');
     if (flash) {
-        if (flash.dataset.success) ccNotify(flash.dataset.success, 'success');
-        if (flash.dataset.error) ccNotify(flash.dataset.error, 'error');
-        if (flash.dataset.info) ccNotify(flash.dataset.info, 'info');
+        if (flash.dataset.success) hmNotify(flash.dataset.success, 'success');
+        if (flash.dataset.error) hmNotify(flash.dataset.error, 'error');
+        if (flash.dataset.info) hmNotify(flash.dataset.info, 'info');
     }
 
     /* ---------- Skip link target ---------- */
@@ -289,28 +346,28 @@
 
     /* ---------- Store menu on phones ---------- */
 
-    var menuButton = document.querySelector('[data-cc-menu-toggle]');
+    var menuButton = document.querySelector('[data-hm-menu-toggle]');
     if (menuButton) {
         menuButton.addEventListener('click', function () {
-            var open = document.body.classList.toggle('cc-menu-open');
+            var open = document.body.classList.toggle('hm-menu-open');
             menuButton.setAttribute('aria-expanded', open ? 'true' : 'false');
         });
     }
 
     /* ---------- Header dropdowns (Learn, Company) ---------- */
 
-    var dropdowns = Array.prototype.slice.call(document.querySelectorAll('[data-cc-dropdown]'));
+    var dropdowns = Array.prototype.slice.call(document.querySelectorAll('[data-hm-dropdown]'));
 
     function closeDropdowns(except) {
         dropdowns.forEach(function (group) {
             if (group !== except) {
-                group.querySelector('.cc-nav-trigger').setAttribute('aria-expanded', 'false');
+                group.querySelector('.hm-nav-trigger').setAttribute('aria-expanded', 'false');
             }
         });
     }
 
     dropdowns.forEach(function (group) {
-        var trigger = group.querySelector('.cc-nav-trigger');
+        var trigger = group.querySelector('.hm-nav-trigger');
 
         trigger.addEventListener('click', function () {
             var open = trigger.getAttribute('aria-expanded') !== 'true';
@@ -328,7 +385,7 @@
 
     if (dropdowns.length || menuButton) {
         document.addEventListener('click', function (event) {
-            if (!event.target.closest('[data-cc-dropdown]')) {
+            if (!event.target.closest('[data-hm-dropdown]')) {
                 closeDropdowns(null);
             }
         });
@@ -336,15 +393,280 @@
         document.addEventListener('keydown', function (event) {
             if (event.key !== 'Escape') return;
 
-            var openTrigger = document.querySelector('.cc-nav-trigger[aria-expanded="true"]');
+            var openTrigger = document.querySelector('.hm-nav-trigger[aria-expanded="true"]');
             if (openTrigger) {
                 closeDropdowns(null);
                 openTrigger.focus();
-            } else if (menuButton && document.body.classList.contains('cc-menu-open')) {
-                document.body.classList.remove('cc-menu-open');
+            } else if (menuButton && document.body.classList.contains('hm-menu-open')) {
+                document.body.classList.remove('hm-menu-open');
                 menuButton.setAttribute('aria-expanded', 'false');
                 menuButton.focus();
             }
         });
     }
+
+    /* ---------- Wishlist hearts (views/layout/wishlist_button.php) ---------- */
+    // Every heart for the same piece on the page changes together.
+
+    function setWishState(productId, saved) {
+        document.querySelectorAll('form[data-wishlist]').forEach(function (form) {
+            if (form.querySelector('input[name="product_id"]').value !== productId) return;
+            var btn = form.querySelector('.hm-wish-btn');
+            btn.classList.toggle('is-saved', saved);
+            btn.setAttribute('aria-pressed', saved ? 'true' : 'false');
+            btn.setAttribute('aria-label', saved ? 'Remove from wishlist' : 'Save to wishlist');
+            btn.title = saved ? 'Saved to your wishlist' : 'Save to wishlist';
+            var text = btn.querySelector('[data-wish-text]');
+            if (text) text.textContent = saved ? 'Saved' : 'Save';
+        });
+    }
+
+    document.addEventListener('submit', function (event) {
+        var form = event.target;
+        if (!form.matches || !form.matches('form[data-wishlist]')) return;
+        event.preventDefault();
+        var btn = form.querySelector('.hm-wish-btn');
+        if (btn.disabled) return;
+        btn.disabled = true;
+
+        hmFetch(form.action, { method: 'POST', body: new FormData(form) })
+            .then(function (response) {
+                return response.json().then(function (data) { data.status = response.status; return data; });
+            })
+            .then(function (data) {
+                if (data.status === 401 && data.redirect) {
+                    hmNotify(data.message, 'info');
+                    setTimeout(function () { window.location.href = data.redirect; }, 1200);
+                    return;
+                }
+                if (!data.ok) { hmNotify(data.message || 'Please try again.', 'error'); return; }
+                setWishState(form.querySelector('input[name="product_id"]').value, data.saved);
+                document.querySelectorAll('[data-wish-count]').forEach(function (el) {
+                    el.textContent = data.count;
+                    el.toggleAttribute('data-empty', !data.count);
+                });
+                hmNotify(data.message, 'success');
+                // On the wishlist page an unsaved piece leaves the list.
+                var card = form.closest('[data-wish-item]');
+                if (card && !data.saved) {
+                    card.remove();
+                    if (!document.querySelector('[data-wish-item]')) window.location.reload();
+                }
+            })
+            .catch(function () { hmNotify('We could not reach the store. Please try again.', 'error'); })
+            .then(function () { btn.disabled = false; });
+    });
+
+    /* ---------- Star picker on the review form ---------- */
+
+    document.querySelectorAll('[data-star-picker]').forEach(function (picker) {
+        var output = picker.querySelector('[data-star-label]');
+        var words = ['', 'Poor', 'Fair', 'Good', 'Very good', 'Excellent'];
+        function show() {
+            var checked = picker.querySelector('input:checked');
+            if (output) output.textContent = checked ? words[checked.value] : 'Choose a rating';
+        }
+        picker.addEventListener('change', show);
+        show();
+    });
+
+    /* ---------- Newsletter sign-up in the footer ---------- */
+
+    document.addEventListener('submit', function (event) {
+        var form = event.target;
+        if (!form.matches || !form.matches('form[data-newsletter]')) return;
+        event.preventDefault();
+        var btn = form.querySelector('[type="submit"]');
+        btn.disabled = true;
+        hmFetch(form.action, { method: 'POST', body: new FormData(form) })
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                hmNotify(data.message || (data.ok ? 'Thank you for subscribing.' : 'Please check your email address.'), data.ok ? 'success' : 'error');
+                if (data.ok) form.reset();
+            })
+            .catch(function () { hmNotify('We could not reach the store. Please try again.', 'error'); })
+            .then(function () { btn.disabled = false; });
+    });
+
+    /* ---------- Search suggestions in the header (actions/search_suggest.php) ---------- */
+
+    var suggestForm = document.querySelector('form[data-suggest]');
+    if (suggestForm) {
+        var suggestInput = suggestForm.querySelector('input[type="search"]');
+        var suggestBox = suggestForm.querySelector('.lx-suggest');
+        var suggestTimer = null;
+        var suggestLast = '';
+        var suggestActive = -1;
+
+        var closeSuggest = function () {
+            suggestBox.hidden = true;
+            suggestInput.setAttribute('aria-expanded', 'false');
+            suggestInput.removeAttribute('aria-activedescendant');
+            suggestActive = -1;
+        };
+        var suggestOptions = function () { return suggestBox.querySelectorAll('[role="option"]'); };
+        var highlight = function (index) {
+            var options = suggestOptions();
+            if (!options.length) return;
+            suggestActive = (index + options.length) % options.length;
+            options.forEach(function (o, i) { o.classList.toggle('is-active', i === suggestActive); });
+            suggestInput.setAttribute('aria-activedescendant', options[suggestActive].id);
+        };
+        var option = function (href, i, build) {
+            var a = el('a', 'lx-suggest-item');
+            a.href = href;
+            a.id = 'lx-suggest-' + i;
+            a.setAttribute('role', 'option');
+            build(a);
+            return a;
+        };
+
+        var renderSuggest = function (data) {
+            suggestBox.innerHTML = '';
+            var i = 0;
+            (data.categories || []).forEach(function (c) {
+                suggestBox.appendChild(option(c.url, i++, function (a) {
+                    a.classList.add('is-category');
+                    a.appendChild(el('span', 'lx-suggest-kind', 'Category'));
+                    a.appendChild(el('strong', '', c.name));
+                }));
+            });
+            (data.products || []).forEach(function (p) {
+                suggestBox.appendChild(option(p.url, i++, function (a) {
+                    var pic = el('span', 'lx-suggest-pic');
+                    if (p.image) { var img = el('img'); img.src = p.image; img.alt = ''; pic.appendChild(img); }
+                    a.appendChild(pic);
+                    var text = el('span', 'lx-suggest-text');
+                    text.appendChild(el('strong', '', p.title));
+                    text.appendChild(el('small', '', p.category));
+                    a.appendChild(text);
+                    a.appendChild(el('span', 'lx-suggest-price', p.price));
+                }));
+            });
+            if (!i) {
+                suggestBox.appendChild(el('p', 'lx-suggest-none', 'No matches yet. Press Enter to search the whole shop.'));
+            } else if (data.all) {
+                suggestBox.appendChild(option(data.all, i, function (a) {
+                    a.classList.add('is-all');
+                    a.textContent = 'See all results for "' + suggestInput.value.trim() + '"';
+                }));
+            }
+            suggestBox.hidden = false;
+            suggestInput.setAttribute('aria-expanded', 'true');
+            suggestActive = -1;
+        };
+
+        suggestInput.addEventListener('input', function () {
+            var q = suggestInput.value.trim();
+            clearTimeout(suggestTimer);
+            if (q.length < 2) { closeSuggest(); suggestLast = ''; return; }
+            suggestTimer = setTimeout(function () {
+                if (q === suggestLast) { suggestBox.hidden = false; return; }
+                suggestLast = q;
+                fetch(suggestForm.dataset.suggest + '?q=' + encodeURIComponent(q), { credentials: 'same-origin' })
+                    .then(function (r) { return r.json(); })
+                    .then(function (data) { if (suggestInput.value.trim() === q) renderSuggest(data); })
+                    .catch(closeSuggest);
+            }, 200);
+        });
+        suggestInput.addEventListener('keydown', function (e) {
+            if (suggestBox.hidden) return;
+            if (e.key === 'ArrowDown') { e.preventDefault(); highlight(suggestActive + 1); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); highlight(suggestActive - 1); }
+            else if (e.key === 'Escape') { closeSuggest(); }
+            else if (e.key === 'Enter' && suggestActive >= 0) {
+                e.preventDefault();
+                window.location.href = suggestOptions()[suggestActive].href;
+            }
+        });
+        document.addEventListener('click', function (e) {
+            if (!suggestForm.contains(e.target)) closeSuggest();
+        });
+    }
+
+    /* ---------- Compare up to three pieces (views/compare.php) ---------- */
+    // Buttons with data-compare-id / data-compare-title add or remove a piece.
+    // The choice is kept in this browser (localStorage) while the shopper browses.
+
+    var compareKey = 'hm-compare';
+    var compareMax = 3;
+    var compareUrl = document.body.dataset.compareUrl;
+    var readCompare = function () {
+        try { return JSON.parse(localStorage.getItem(compareKey)) || []; } catch (e) { return []; }
+    };
+    var saveCompare = function (list) {
+        try { localStorage.setItem(compareKey, JSON.stringify(list)); } catch (e) { /* private mode */ }
+    };
+
+    var compareBar = null;
+    var drawCompare = function () {
+        var list = readCompare();
+        document.querySelectorAll('[data-compare-id]').forEach(function (btn) {
+            var on = list.some(function (p) { return p.id === btn.dataset.compareId; });
+            btn.classList.toggle('is-on', on);
+            btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+            var label = btn.querySelector('[data-compare-label]');
+            if (label) label.textContent = on ? 'Comparing' : 'Compare';
+        });
+        // No tray on the compare page itself.
+        if (!compareUrl || document.querySelector('[data-compare-page]')) return;
+        if (!list.length) { if (compareBar) { compareBar.remove(); compareBar = null; } return; }
+        if (!compareBar) {
+            compareBar = el('aside', 'hm-compare-bar');
+            compareBar.setAttribute('aria-label', 'Pieces to compare');
+            document.body.appendChild(compareBar);
+        }
+        compareBar.innerHTML = '';
+        var names = el('p', 'hm-compare-names');
+        names.appendChild(el('strong', '', 'Compare (' + list.length + '/' + compareMax + '): '));
+        names.appendChild(document.createTextNode(list.map(function (p) { return p.title; }).join(', ')));
+        compareBar.appendChild(names);
+        var go = el('a', 'hm-compare-go', list.length > 1 ? 'Compare now' : 'Add one more to compare');
+        go.href = compareUrl + '?ids=' + list.map(function (p) { return p.id; }).join(',');
+        if (list.length < 2) { go.setAttribute('aria-disabled', 'true'); go.addEventListener('click', function (e) { e.preventDefault(); }); }
+        compareBar.appendChild(go);
+        var clear = el('button', 'hm-compare-clear', 'Clear');
+        clear.type = 'button';
+        clear.addEventListener('click', function () { saveCompare([]); drawCompare(); });
+        compareBar.appendChild(clear);
+    };
+
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-compare-id]');
+        if (!btn) return;
+        e.preventDefault();
+        var list = readCompare();
+        var id = btn.dataset.compareId;
+        var at = list.findIndex(function (p) { return p.id === id; });
+        if (at >= 0) {
+            list.splice(at, 1);
+        } else if (list.length >= compareMax) {
+            hmNotify('You can compare up to ' + compareMax + ' pieces. Remove one first.', 'info');
+            return;
+        } else {
+            list.push({ id: id, title: btn.dataset.compareTitle || 'Piece' });
+        }
+        saveCompare(list);
+        drawCompare();
+    });
+
+    // The compare page tells the tray which pieces it is showing (after removals).
+    var shown = document.querySelector('[data-compare-page]');
+    if (shown) {
+        saveCompare(JSON.parse(shown.dataset.compareItems || '[]'));
+    }
+    drawCompare();
+})();
+
+/* Cookie notice (views/layout/footer.php): shown until the visitor presses OK,
+   which is remembered for a year in the hm_cookies_ok cookie (core/cookies.php). */
+(function () {
+    var notice = document.querySelector('[data-cookie-notice]');
+    if (!notice) return;
+    notice.hidden = false;
+    notice.querySelector('[data-cookie-ok]').addEventListener('click', function () {
+        document.cookie = 'hm_cookies_ok=1; max-age=31536000; path=' + notice.getAttribute('data-cookie-path')
+            + '; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
+        notice.hidden = true;
+    });
 })();

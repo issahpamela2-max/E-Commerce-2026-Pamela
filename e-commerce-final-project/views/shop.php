@@ -1,11 +1,13 @@
 <?php
 require_once __DIR__ . '/../core/core.php';
 require_once __DIR__ . '/../controllers/ProductController.php';
+require_once __DIR__ . '/../controllers/ReviewController.php';
+require_once __DIR__ . '/../controllers/WishlistController.php';
 
 /*
- * Shop page, laid out like the CMS (Wix) shop:
- * breadcrumbs, category banner and title, a "Browse by" / "Filter by" sidebar,
- * a product count with "Sort by", and a three-column grid.
+ * Shop page: a banner for the part of the shop being viewed, room tabs,
+ * a toolbar (filters, active filter chips, sorting), a product grid, and a
+ * filter panel that slides in from the side. Styles: css/storefront.css.
  *
  * For shoppers, signed in or not. Query string: cat (category id), type[]
  * (product type checkboxes), size[] (size checkboxes), min_price, max_price,
@@ -27,12 +29,12 @@ foreach ($categories as $cat) {
     }
 }
 
-// Main categories in the order they were added (Shampoos, Cleansers, Conditioners, ...).
+// Main categories (the divisions: Furniture, Home Décor) in the admin's order.
 $mainCategories = array_values(array_filter($categories, function ($c) {
     return empty($c['parent_category_id']);
 }));
 usort($mainCategories, function ($a, $b) {
-    return (int) $a['cat_id'] <=> (int) $b['cat_id'];
+    return [(int) ($a['sort_order'] ?? 0), (int) $a['cat_id']] <=> [(int) ($b['sort_order'] ?? 0), (int) $b['cat_id']];
 });
 
 $catId = (int) ($_GET['cat'] ?? ($_GET['main'] ?? 0));
@@ -62,6 +64,8 @@ if ($min > $max) {
 
 $types = array_values(array_filter(array_map('intval', (array) ($_GET['type'] ?? []))));
 $sizeIds = array_values(array_filter(array_map('intval', (array) ($_GET['size'] ?? []))));
+$availability = array_values(array_intersect((array) ($_GET['availability'] ?? []), array_keys(HM_AVAILABILITY)));
+$origin = in_array($_GET['origin'] ?? '', array_keys(HM_ORIGINS), true) ? $_GET['origin'] : '';
 
 $sortOptions = [
     'recommendation' => 'Recommended',
@@ -80,290 +84,306 @@ $products = $controller->getShopProducts([
     'main_category' => $catId,
     'categories' => $types,
     'sizes' => $sizeIds,
+    'availability' => $availability,
+    'origin' => $origin,
     'min_price' => $min,
     'max_price' => $max,
     'sort' => $sort,
 ]);
 
-// Sizes that are offered, in a natural order (30 ml, 50 ml, 100 ml ... then grams).
-$sizes = $controller->getAvailableShopSizes();
-usort($sizes, function ($a, $b) {
-    preg_match('/^(\d+)\s*([a-z]+)$/i', $a['size_name'], $ma);
-    preg_match('/^(\d+)\s*([a-z]+)$/i', $b['size_name'], $mb);
-    return [strtolower($ma[2] ?? $a['size_name']) === 'g', (int) ($ma[1] ?? 0)]
-        <=> [strtolower($mb[2] ?? $b['size_name']) === 'g', (int) ($mb[1] ?? 0)];
-});
-
-// "Product type" choices: the subcategories of the open category, or every category.
-if ($current && !empty($childrenOf[$catId])) {
-    $typeChoices = $childrenOf[$catId];
-} elseif (!$current) {
-    $typeChoices = $categories;
-} else {
-    $typeChoices = [];
+// Options that some product offers, grouped by type (Size, Colour, Material, Finish).
+$optionsByType = [];
+foreach ($controller->getAvailableShopSizes() as $option) {
+    $optionsByType[$option['option_type']][] = $option;
 }
-
-// Category or search name used to pick the banner; search results get no banner.
-$pageTitle = $query !== '' ? 'Search results' : ($current['cat_name'] ?? 'All Products');
-$bannerUrl = $query !== '' ? null
-    : ($current
-        ? cc_category_banner($current['cat_name'], $parent['cat_name'] ?? null)
-        : cc_category_banner('All Products'));
 
 $shopUrl = BASE_URL . 'views/shop.php';
 
-function cc_cat_url($catId)
+function hm_cat_url($catId)
 {
     return BASE_URL . 'views/shop.php' . ($catId ? '?cat=' . (int) $catId : '');
 }
 
-// Keeps the mobile filter panel open and shows the Clear filters link.
-$filtersActive = $types || $sizeIds || $min > $floor || $max < $ceiling;
+// Room tabs: the divisions, then the rooms inside the division being viewed.
+$shopDivision = $parent ?: $current;
+$roomTabs = $shopDivision ? ($childrenOf[(int) $shopDivision['cat_id']] ?? []) : [];
 
-$pageTitle = 'Shop';
-$pageDescription = 'Furniture made in Obuasi and home décor from trusted suppliers.';
+// The banner photo and line: the category's own (Admin > Catalogue > Categories), else its
+// division's, else the shop banner from Admin > Site content > Shop.
+$sceneImageUrl = $current ? hm_category_image($current, $parent) : hm_image('shop_image');
+if ($query !== '') {
+    $sceneLine = 'Everything in the shop that matches your search.';
+} elseif ($current && trim((string) ($current['cat_description'] ?? '')) !== '') {
+    $sceneLine = hm_fill($current['cat_description']);
+} elseif ($parent && trim((string) ($parent['cat_description'] ?? '')) !== '') {
+    $sceneLine = hm_fill($parent['cat_description']);
+} else {
+    $sceneLine = hm_t('shop_line');
+}
+
+// Options customers can filter by (Size, Colour, Material, Finish).
+$priceActive = $min > $floor || $max < $ceiling;
+
+// Chips for every active filter, each with a link that removes just that filter.
+$params = $_GET;
+$withoutParam = function ($key, $value = null) use ($params, $shopUrl) {
+    $next = $params;
+    if ($value === null) {
+        unset($next[$key]);
+    } else {
+        $next[$key] = array_values(array_filter((array) ($next[$key] ?? []), function ($v) use ($value) { return (string) $v !== (string) $value; }));
+    }
+    $query = http_build_query(array_filter($next, function ($v) { return $v !== '' && $v !== []; }));
+    return $shopUrl . ($query !== '' ? '?' . $query : '');
+};
+$activeChips = [];
+foreach ($types as $id) {
+    if (isset($categoriesById[$id])) { $activeChips[] = [$categoriesById[$id]['cat_name'], $withoutParam('type', $id)]; }
+}
+foreach ($availability as $key) { $activeChips[] = [HM_AVAILABILITY[$key], $withoutParam('availability', $key)]; }
+if ($origin !== '') { $activeChips[] = [$origin === 'sourced' ? 'Sourced décor' : 'Made in our workshop', $withoutParam('origin')]; }
+$optionNames = [];
+foreach ($optionsByType as $typeOptions) {
+    foreach ($typeOptions as $option) { $optionNames[(int) $option['size_id']] = $option['size_name']; }
+}
+foreach ($sizeIds as $id) {
+    if (isset($optionNames[$id])) { $activeChips[] = [$optionNames[$id], $withoutParam('size', $id)]; }
+}
+if ($priceActive) {
+    $next = $params; unset($next['min_price'], $next['max_price']);
+    $activeChips[] = [hm_money($min) . ' to ' . hm_money($max), $shopUrl . '?' . http_build_query($next)];
+}
+
+// "Type" choices inside the filter panel: the rooms of the open division (or every category).
+$typeChoices = $shopDivision ? ($childrenOf[(int) $shopDivision['cat_id']] ?? []) : $categories;
+$filterCount = count($activeChips);
+$clearUrl = $catId ? hm_cat_url($catId) : $shopUrl . ($query !== '' ? '?user_query=' . rawurlencode($query) : '');
+
+// Star ratings for the cards, and which pieces the customer has saved.
+$ratings = (new ReviewController())->getSummaries(array_column($products, 'product_id'));
+$savedIds = is_customer() ? (new WishlistController())->getProductIds(get_customer_id()) : [];
+
+$pageDescription = hm_t('shop_meta');
 require_once __DIR__ . '/layout/header.php';
 ?>
-<link rel="stylesheet" href="<?php echo BASE_URL; ?>css/cms-shop.css?v=20261111">
 
-<main class="cc-page cc-shop">
-    <div class="cc-shell">
+<main class="sh-page" id="main-content">
+    <!-- Banner: where you are in the shop -->
+    <header class="sh-scene">
+        <img class="sh-scene-img" src="<?php echo e($sceneImageUrl); ?>" alt="">
+        <div class="lx-shell sh-scene-copy">
+            <nav class="sh-crumbs" aria-label="Breadcrumb">
+                <a href="<?php echo BASE_URL; ?>index.php">Home</a><span aria-hidden="true">/</span>
+                <a href="<?php echo $shopUrl; ?>">Shop</a>
+                <?php if ($parent): ?><span aria-hidden="true">/</span><a href="<?php echo hm_cat_url($parent['cat_id']); ?>"><?php echo hm_e($parent['cat_name']); ?></a><?php endif; ?>
+                <?php if ($current): ?><span aria-hidden="true">/</span><span aria-current="page"><?php echo hm_e($current['cat_name']); ?></span><?php endif; ?>
+            </nav>
+            <h1><?php echo $query !== '' ? 'Results for &ldquo;' . hm_e($query) . '&rdquo;' : hm_e($current['cat_name'] ?? 'The collection'); ?></h1>
+            <p><?php echo hm_e($sceneLine); ?></p>
+        </div>
+    </header>
 
-
-        <!-- BREADCRUMBS -->
-        <nav class="cc-breadcrumbs" aria-label="Breadcrumb">
-            <a href="<?php echo BASE_URL; ?>index.php">Home</a>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
-            <?php if ($parent): ?>
-                <a href="<?php echo cc_cat_url($parent['cat_id']); ?>"><?php echo cc_e($parent['cat_name']); ?></a>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+    <!-- Room tabs -->
+    <nav class="sh-rooms" aria-label="Shop by category">
+        <div class="lx-shell sh-rooms-row">
+            <a class="<?php echo !$current ? 'is-active' : ''; ?>" href="<?php echo $shopUrl; ?>">All</a>
+            <?php foreach ($mainCategories as $cat): ?>
+                <a class="<?php echo $shopDivision && (int) $shopDivision['cat_id'] === (int) $cat['cat_id'] && !$parent ? 'is-active' : ''; ?>" href="<?php echo hm_cat_url($cat['cat_id']); ?>"><?php echo hm_e($cat['cat_name']); ?></a>
+            <?php endforeach; ?>
+            <?php if ($roomTabs): ?>
+                <span class="sh-rooms-divider" aria-hidden="true"></span>
+                <?php foreach ($roomTabs as $room): ?>
+                    <a class="sh-room<?php echo (int) $room['cat_id'] === $catId ? ' is-active' : ''; ?>" href="<?php echo hm_cat_url($room['cat_id']); ?>"><?php echo hm_e($room['cat_name']); ?></a>
+                <?php endforeach; ?>
             <?php endif; ?>
-            <span aria-current="page"><?php echo cc_e($pageTitle); ?></span>
-        </nav>
+        </div>
+    </nav>
 
-        <!-- BANNER AND TITLE -->
-        <?php if ($bannerUrl): ?>
-            <div class="cc-hero-banner<?php echo $current ? '' : ' cc-hero-banner--wide'; ?>">
-                <img src="<?php echo cc_e($bannerUrl); ?>" alt="">
+    <div class="lx-shell sh-body">
+        <!-- Toolbar: filters, active filters and sorting -->
+        <div class="sh-toolbar">
+            <button type="button" class="sh-filter-btn" aria-controls="sh-filters" aria-expanded="false" data-open-filters>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+                Filters<?php if ($filterCount): ?> <b><?php echo $filterCount; ?></b><?php endif; ?>
+            </button>
+            <p class="sh-count"><?php echo count($products); ?> piece<?php echo count($products) === 1 ? '' : 's'; ?></p>
+            <label class="sh-sort">
+                <span>Sort</span>
+                <select data-auto-submit aria-label="Sort products">
+                    <?php foreach ($sortOptions as $value => $label): ?>
+                        <option value="<?php echo $value; ?>" <?php echo $sort === $value ? 'selected' : ''; ?>><?php echo $label; ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+        </div>
+
+        <?php if ($activeChips): ?>
+            <div class="sh-chips" aria-label="Active filters">
+                <?php foreach ($activeChips as [$label, $removeUrl]): ?>
+                    <a class="sh-chip" href="<?php echo hm_e($removeUrl); ?>" aria-label="Remove filter: <?php echo hm_e($label); ?>"><?php echo hm_e($label); ?> <span aria-hidden="true">×</span></a>
+                <?php endforeach; ?>
+                <a class="sh-chip-clear" href="<?php echo hm_e($clearUrl); ?>">Clear all</a>
             </div>
         <?php endif; ?>
 
-        <h1 class="cc-category-title">
-            <?php echo $query !== '' ? 'Results for &ldquo;' . cc_e($query) . '&rdquo;' : cc_e($pageTitle); ?>
-        </h1>
-
-        <div class="cc-shop-layout">
-
-            <!-- SIDEBAR -->
-            <aside class="cc-sidebar">
-              <details class="cc-mobile-panel" open data-mobile-panel>
-                <summary class="cc-mobile-toggle">Browse and filter</summary>
-
-                <nav class="cc-browse" aria-label="Browse by category">
-                    <h2 class="cc-side-title">Browse by</h2>
-                    <ul>
-                        <?php if (!$current): ?>
-                            <li><a class="is-active" href="<?php echo cc_cat_url(0); ?>">All Products</a></li>
-                            <?php foreach ($mainCategories as $cat): ?>
-                                <li><a href="<?php echo cc_cat_url($cat['cat_id']); ?>"><?php echo cc_e($cat['cat_name']); ?></a></li>
-                            <?php endforeach; ?>
-
-                        <?php else: ?>
-                            <?php
-                            // Inside a category: a link back up, then the category's own subcategories,
-                            // or its siblings when it is a subcategory.
-                            $backTo = $parent ?: $current;
-                            $backUrl = $parent ? cc_cat_url($parent['cat_id']) : cc_cat_url(0);
-                            $list = $parent ? ($childrenOf[(int) $parent['cat_id']] ?? []) : ($childrenOf[$catId] ?? []);
-                            ?>
-                            <?php if ($list): ?>
-                                <li>
-                                    <a class="cc-browse-back" href="<?php echo $backUrl; ?>">
-                                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
-                                        <?php echo cc_e($backTo['cat_name']); ?>
-                                    </a>
-                                </li>
-                                <?php foreach ($list as $cat): ?>
-                                    <li class="cc-browse-child">
-                                        <a class="<?php echo (int) $cat['cat_id'] === $catId ? 'is-active' : ''; ?>" href="<?php echo cc_cat_url($cat['cat_id']); ?>"><?php echo cc_e($cat['cat_name']); ?></a>
-                                    </li>
-                                <?php endforeach; ?>
+        <!-- Products -->
+        <?php if ($products): ?>
+            <div class="sh-grid">
+                <?php foreach ($products as $product): ?>
+                    <?php
+                    $photos = hm_product_gallery($product);
+                    $url = BASE_URL . 'views/single_product.php?pro_id=' . (int) $product['product_id'];
+                    $sourced = ($product['origin'] ?? '') === 'sourced';
+                    $madeToOrder = ($product['availability'] ?? '') === 'made_to_order';
+                    $size = hm_dimensions($product);
+                    ?>
+                    <article class="sh-card">
+                        <a class="sh-card-media" href="<?php echo $url; ?>">
+                            <?php if ($photos): ?>
+                                <img src="<?php echo hm_e($photos[0]['src']); ?>" alt="<?php echo hm_e($product['product_title']); ?>" loading="lazy">
+                                <?php if (isset($photos[1])): ?><img class="sh-card-alt" src="<?php echo hm_e($photos[1]['src']); ?>" alt="" loading="lazy"><?php endif; ?>
                             <?php else: ?>
-                                <li><a href="<?php echo cc_cat_url(0); ?>">All Products</a></li>
-                                <?php foreach ($mainCategories as $cat): ?>
-                                    <li><a class="<?php echo (int) $cat['cat_id'] === $catId ? 'is-active' : ''; ?>" href="<?php echo cc_cat_url($cat['cat_id']); ?>"><?php echo cc_e($cat['cat_name']); ?></a></li>
-                                <?php endforeach; ?>
+                                <span class="sh-card-nophoto">Photo coming soon</span>
                             <?php endif; ?>
-                        <?php endif; ?>
-                    </ul>
-                </nav>
-
-                <form id="cc-filters" method="GET" action="<?php echo $shopUrl; ?>" data-filters>
-                    <?php if ($catId): ?><input type="hidden" name="cat" value="<?php echo $catId; ?>"><?php endif; ?>
-                    <?php if ($query !== ''): ?><input type="hidden" name="user_query" value="<?php echo cc_e($query); ?>"><?php endif; ?>
-
-                    <h2 class="cc-side-title">Filter by</h2>
-
-                    <?php if ($typeChoices): ?>
-                        <details class="cc-filter" open>
-                            <summary>Product type</summary>
-                            <div class="cc-filter-body">
-                                <?php foreach ($typeChoices as $cat): ?>
-                                    <label class="cc-check">
-                                        <input type="checkbox" name="type[]" value="<?php echo (int) $cat['cat_id']; ?>" <?php echo in_array((int) $cat['cat_id'], $types, true) ? 'checked' : ''; ?>>
-                                        <?php echo cc_e($cat['cat_name']); ?>
-                                    </label>
-                                <?php endforeach; ?>
-                            </div>
-                        </details>
-                    <?php endif; ?>
-
-                    <details class="cc-filter" <?php echo ($min > $floor || $max < $ceiling) ? 'open' : ''; ?>>
-                        <summary>Price</summary>
-                        <div class="cc-filter-body">
-                            <div class="cc-price-range" data-range data-floor="<?php echo $floor; ?>" data-ceiling="<?php echo $ceiling; ?>">
-                                <span class="cc-price-fill" data-range-fill></span>
-                                <input type="range" name="min_price" min="<?php echo $floor; ?>" max="<?php echo $ceiling; ?>" step="1" value="<?php echo $min; ?>" aria-label="Minimum price" data-range-min>
-                                <input type="range" name="max_price" min="<?php echo $floor; ?>" max="<?php echo $ceiling; ?>" step="1" value="<?php echo $max; ?>" aria-label="Maximum price" data-range-max>
-                            </div>
-                            <div class="cc-price-labels">
-                                <span data-min-label>GHS <?php echo (int) $min; ?></span>
-                                <span data-max-label>GHS <?php echo (int) $max; ?></span>
-                            </div>
+                            <?php if ($madeToOrder): ?><span class="sh-card-flag">Made to order</span><?php endif; ?>
+                        </a>
+                        <?php $wishProductId = (int) $product['product_id']; $wishSaved = in_array((int) $product['product_id'], $savedIds, true); $wishClass = 'sh-card-wish'; require __DIR__ . '/layout/wishlist_button.php'; ?>
+                        <div class="sh-card-body">
+                            <p class="sh-card-origin<?php echo $sourced ? ' is-sourced' : ''; ?>"><?php echo $sourced ? 'Sourced décor' : 'Made in our workshop'; ?></p>
+                            <h2 class="sh-card-name"><a href="<?php echo $url; ?>"><?php echo hm_e($product['product_title']); ?></a></h2>
+                            <p class="sh-card-meta"><?php echo hm_e(implode(' · ', array_filter([$product['cat_name'] ?? '', $size]))); ?></p>
+                            <?php echo hm_rating_line($ratings[(int) $product['product_id']] ?? null); ?>
+                            <button type="button" class="hm-compare-btn sh-card-compare" data-compare-id="<?php echo (int) $product['product_id']; ?>" data-compare-title="<?php echo e($product['product_title']); ?>" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M17 4v16M3 8h8M13 16h8"/></svg><span data-compare-label>Compare</span></button>
+                            <p class="sh-card-price"><?php echo hm_money($product['product_price']); ?></p>
                         </div>
-                    </details>
-
-                    <?php if ($sizes): ?>
-                        <details class="cc-filter" <?php echo $sizeIds ? 'open' : ''; ?>>
-                            <summary>Size</summary>
-                            <div class="cc-filter-body">
-                                <?php foreach ($sizes as $size): ?>
-                                    <label class="cc-check">
-                                        <input type="checkbox" name="size[]" value="<?php echo (int) $size['size_id']; ?>" <?php echo in_array((int) $size['size_id'], $sizeIds, true) ? 'checked' : ''; ?>>
-                                        <?php echo cc_e(cc_size_label($size['size_name'])); ?>
-                                    </label>
-                                <?php endforeach; ?>
-                            </div>
-                        </details>
-                    <?php endif; ?>
-
-                    <?php if ($filtersActive): ?>
-                        <a class="cc-clear-filters" href="<?php echo $catId ? cc_cat_url($catId) : $shopUrl . ($query !== '' ? '?user_query=' . rawurlencode($query) : ''); ?>">Clear filters</a>
-                    <?php endif; ?>
-
-                    <noscript><button type="submit" class="cc-btn" style="margin-top:16px">Apply</button></noscript>
-                </form>
-              </details>
-            </aside>
-
-            <!-- PRODUCTS -->
-            <section aria-label="Products">
-                <div class="cc-results-top">
-                    <p class="cc-count"><?php echo count($products); ?> product<?php echo count($products) === 1 ? '' : 's'; ?></p>
-
-                    <label class="cc-sort">
-                        Sort by:
-                        <select name="sort" form="cc-filters" data-auto-submit>
-                            <?php foreach ($sortOptions as $value => $label): ?>
-                                <option value="<?php echo $value; ?>" <?php echo $sort === $value ? 'selected' : ''; ?>><?php echo $label; ?></option>
-                            <?php endforeach; ?>
-                        </select>
-                    </label>
+                    </article>
+                <?php endforeach; ?>
+            </div>
+        <?php else: ?>
+            <div class="sh-empty">
+                <h2>Nothing matches yet</h2>
+                <p>Try fewer filters, or ask us to make the piece you have in mind.</p>
+                <div class="sh-empty-actions">
+                    <?php if ($filterCount): ?><a class="lx-btn lx-btn--ghost" href="<?php echo hm_e($clearUrl); ?>">Clear filters</a><?php endif; ?>
+                    <a class="lx-btn lx-btn--primary" href="<?php echo BASE_URL; ?>views/custom_request.php">Request a custom piece</a>
                 </div>
+            </div>
+        <?php endif; ?>
 
-                <?php if ($products): ?>
-                    <div class="cc-grid">
-                        <?php foreach ($products as $product): ?>
-                            <?php
-                            $photos = cc_product_gallery($product);
-                            $url = BASE_URL . 'views/single_product.php?pro_id=' . (int) $product['product_id'];
-                            ?>
-                            <a class="cc-card" href="<?php echo $url; ?>">
-                                <div class="cc-card-media">
-                                    <?php if ($photos): ?>
-                                        <img src="<?php echo cc_e($photos[0]['src']); ?>" alt="<?php echo cc_e($product['product_title']); ?>" loading="lazy">
-                                        <?php if (isset($photos[1])): ?>
-                                            <img class="cc-card-hover" src="<?php echo cc_e($photos[1]['src']); ?>" alt="" loading="lazy">
-                                        <?php endif; ?>
-                                    <?php else: ?>
-                                        <div class="cc-card-noimage">Photo coming soon</div>
-                                    <?php endif; ?>
-                                </div>
-                                <div class="cc-card-details">
-                                    <h3 class="cc-card-name"><?php echo cc_e($product['product_title']); ?></h3>
-                                    <p class="cc-card-price"><?php echo cc_money($product['product_price']); ?></p>
-                                </div>
-                            </a>
+        <aside class="sh-custom">
+            <div>
+                <h2>Can't find the right size?</h2>
+                <p>Our workshop makes furniture to your measurements, wood and finish.</p>
+            </div>
+            <a class="lx-btn lx-btn--primary" href="<?php echo BASE_URL; ?>views/custom_request.php">Request a custom piece</a>
+        </aside>
+    </div>
+
+    <!-- Filter panel (slides in from the side) -->
+    <div class="sh-drawer-scrim" data-close-filters hidden></div>
+    <section class="sh-drawer" id="sh-filters" aria-label="Filters" aria-hidden="true">
+        <form id="sh-filter-form" method="GET" action="<?php echo $shopUrl; ?>">
+            <div class="sh-drawer-head">
+                <h2>Filters</h2>
+                <button type="button" class="sh-drawer-close" aria-label="Close filters" data-close-filters>×</button>
+            </div>
+
+            <div class="sh-drawer-body">
+                <?php if ($catId): ?><input type="hidden" name="cat" value="<?php echo $catId; ?>"><?php endif; ?>
+                <?php if ($query !== ''): ?><input type="hidden" name="user_query" value="<?php echo hm_e($query); ?>"><?php endif; ?>
+                <input type="hidden" name="sort" value="<?php echo hm_e($sort); ?>">
+
+                <fieldset class="sh-group">
+                    <legend>Made by</legend>
+                    <div class="sh-pills">
+                        <?php foreach (['' => 'Everything', 'manufactured' => 'Our workshop', 'sourced' => 'Sourced décor'] as $key => $label): ?>
+                            <label class="sh-pill"><input type="radio" name="origin" value="<?php echo $key; ?>" <?php echo $origin === $key ? 'checked' : ''; ?>><span><?php echo hm_e($label); ?></span></label>
                         <?php endforeach; ?>
                     </div>
-                <?php else: ?>
-                    <div class="cc-empty">
-                        <p>No products match these filters.</p>
-                        <?php if ($filtersActive): ?>
-                            <a href="<?php echo $catId ? cc_cat_url($catId) : $shopUrl; ?>">Clear filters</a>
-                        <?php endif; ?>
-                    </div>
-                <?php endif; ?>
-            </section>
+                </fieldset>
 
-        </div>
-    </div>
+                <?php if ($typeChoices): ?>
+                    <fieldset class="sh-group">
+                        <legend><?php echo $shopDivision ? 'Room or type' : 'Category'; ?></legend>
+                        <div class="sh-pills">
+                            <?php foreach ($typeChoices as $cat): ?>
+                                <label class="sh-pill"><input type="checkbox" name="type[]" value="<?php echo (int) $cat['cat_id']; ?>" <?php echo in_array((int) $cat['cat_id'], $types, true) ? 'checked' : ''; ?>><span><?php echo hm_e($cat['cat_name']); ?></span></label>
+                            <?php endforeach; ?>
+                        </div>
+                    </fieldset>
+                <?php endif; ?>
+
+                <fieldset class="sh-group">
+                    <legend>Availability</legend>
+                    <div class="sh-pills">
+                        <?php foreach (HM_AVAILABILITY as $key => $label): ?>
+                            <label class="sh-pill"><input type="checkbox" name="availability[]" value="<?php echo $key; ?>" <?php echo in_array($key, $availability, true) ? 'checked' : ''; ?>><span><?php echo hm_e($label); ?></span></label>
+                        <?php endforeach; ?>
+                    </div>
+                </fieldset>
+
+                <fieldset class="sh-group">
+                    <legend>Price (GH₵)</legend>
+                    <div class="sh-price">
+                        <label><span>From</span><input type="number" name="min_price" min="<?php echo (int) $floor; ?>" max="<?php echo (int) $ceiling; ?>" step="50" value="<?php echo (int) $min; ?>"></label>
+                        <span aria-hidden="true">–</span>
+                        <label><span>To</span><input type="number" name="max_price" min="<?php echo (int) $floor; ?>" max="<?php echo (int) $ceiling; ?>" step="50" value="<?php echo (int) $max; ?>"></label>
+                    </div>
+                    <p class="sh-hint">Prices in the shop run from <?php echo hm_money($floor); ?> to <?php echo hm_money($ceiling); ?>.</p>
+                </fieldset>
+
+                <?php foreach ($optionsByType as $type => $typeOptions): ?>
+                    <fieldset class="sh-group">
+                        <legend><?php echo hm_e(hm_option_type_label($type)); ?></legend>
+                        <div class="sh-pills">
+                            <?php foreach ($typeOptions as $option): ?>
+                                <label class="sh-pill">
+                                    <input type="checkbox" name="size[]" value="<?php echo (int) $option['size_id']; ?>" <?php echo in_array((int) $option['size_id'], $sizeIds, true) ? 'checked' : ''; ?>>
+                                    <span><?php if (!empty($option['swatch_hex'])): ?><i class="sh-swatch" style="background: <?php echo hm_e($option['swatch_hex']); ?>"></i><?php endif; ?><?php echo hm_e($option['size_name']); ?></span>
+                                </label>
+                            <?php endforeach; ?>
+                        </div>
+                    </fieldset>
+                <?php endforeach; ?>
+            </div>
+
+            <div class="sh-drawer-foot">
+                <a class="lx-btn lx-btn--ghost" href="<?php echo hm_e($clearUrl); ?>">Clear</a>
+                <button type="submit" class="lx-btn lx-btn--primary">Show results</button>
+            </div>
+        </form>
+    </section>
 </main>
 
-<script>
+<script <?php echo hm_nonce_attr(); ?>>
 (function () {
-    // On phones the sidebar folds into a "Browse and filter" button, opened when filters are in use.
-    var panel = document.querySelector('[data-mobile-panel]');
-    if (panel && window.matchMedia('(max-width: 860px)').matches) {
-        panel.open = <?php echo $filtersActive ? 'true' : 'false'; ?>;
+    var drawer = document.getElementById('sh-filters');
+    var scrim = document.querySelector('.sh-drawer-scrim');
+    var openBtn = document.querySelector('[data-open-filters]');
+
+    function setOpen(open) {
+        document.body.classList.toggle('sh-filters-open', open);
+        drawer.setAttribute('aria-hidden', open ? 'false' : 'true');
+        scrim.hidden = !open;
+        openBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open) { drawer.querySelector('.sh-drawer-close').focus(); } else { openBtn.focus(); }
     }
-
-    var form = document.querySelector('[data-filters]');
-    if (!form) return;
-
-    function submit() {
-        form.submit();
-    }
-
-    // Checkboxes and the sort menu apply straight away, as on the CMS.
-    form.querySelectorAll('input[type="checkbox"]').forEach(function (box) {
-        box.addEventListener('change', submit);
+    openBtn.addEventListener('click', function () { setOpen(true); });
+    document.querySelectorAll('[data-close-filters]').forEach(function (el) {
+        el.addEventListener('click', function () { setOpen(false); });
     });
-    document.querySelectorAll('[data-auto-submit]').forEach(function (el) {
-        el.addEventListener('change', submit);
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && document.body.classList.contains('sh-filters-open')) { setOpen(false); }
     });
 
-    // Two-handle price slider; the page updates when a handle is let go.
-    var range = form.querySelector('[data-range]');
-    if (range) {
-        var minInput = range.querySelector('[data-range-min]');
-        var maxInput = range.querySelector('[data-range-max]');
-        var fill = range.querySelector('[data-range-fill]');
-        var floor = Number(range.dataset.floor);
-        var ceiling = Number(range.dataset.ceiling);
-        var minLabel = form.querySelector('[data-min-label]');
-        var maxLabel = form.querySelector('[data-max-label]');
-
-        function paint(changed) {
-            var lo = Number(minInput.value);
-            var hi = Number(maxInput.value);
-            if (lo > hi) {
-                if (changed === minInput) { minInput.value = hi; lo = hi; }
-                else { maxInput.value = lo; hi = lo; }
-            }
-            var span = ceiling - floor || 1;
-            fill.style.left = ((lo - floor) / span * 100) + '%';
-            fill.style.right = (100 - (hi - floor) / span * 100) + '%';
-            minLabel.textContent = 'GHS ' + lo;
-            maxLabel.textContent = 'GHS ' + hi;
-        }
-
-        [minInput, maxInput].forEach(function (input) {
-            input.addEventListener('input', function () { paint(input); });
-            input.addEventListener('change', submit);
+    // Sorting applies straight away.
+    document.querySelectorAll('[data-auto-submit]').forEach(function (select) {
+        select.addEventListener('change', function () {
+            var form = document.getElementById('sh-filter-form');
+            form.querySelector('input[name="sort"]').value = select.value;
+            form.submit();
         });
-        paint(null);
-    }
+    });
 })();
 </script>
 

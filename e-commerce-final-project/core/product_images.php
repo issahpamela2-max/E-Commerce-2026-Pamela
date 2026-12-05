@@ -2,11 +2,9 @@
 /*
  * Image helpers for the store.
  *
- * Product photos live in images/products/ and are named after the product
- * slug (the product title in lowercase, with dashes), matching the CMS site:
- *   oak-dining-table.jpg          main photo
- *   oak-dining-table-6seat.jpg    photo for one size
- *   oak-dining-table-2.jpg        extra gallery photos
+ * Product photos live in images/products/. The main photo is
+ * hm_products.product_image; extra gallery photos are listed in
+ * hm_product_images (uploaded on the admin product form).
  *
  * Category banners live in images/categories/<category-slug>.jpg.
  * The shop, product page, cart and category pages use these helpers.
@@ -14,7 +12,7 @@
 
 /* ---------- Slugs ---------- */
 
-function cc_slug($text)
+function hm_slug($text)
 {
     $slug = strtolower(trim((string) $text));
     $slug = preg_replace('/[^a-z0-9]+/', '-', $slug);
@@ -27,7 +25,7 @@ function cc_slug($text)
  * Returns every photo for a product as a list of
  * ['src' => url, 'label' => text], with the main photo first.
  */
-function cc_product_gallery($product)
+function hm_product_gallery($product)
 {
     $dir = __DIR__ . '/../images/products/';
     $photos = [];
@@ -50,39 +48,11 @@ function cc_product_gallery($product)
     $title = $product['product_title'] ?? '';
     $add($product['product_image'] ?? '', $title);
 
-    $slug = cc_slug($title);
-    if ($slug === '') {
-        return $photos;
-    }
-
-    $matches = array_filter(
-        glob($dir . $slug . '-*') ?: [],
-        function ($path) {
-            return in_array(strtolower(pathinfo($path, PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'png', 'webp', 'gif'], true);
+    if (!empty($product['product_id'])) {
+        require_once __DIR__ . '/../controllers/ProductController.php';
+        foreach ((new ProductController())->getProductImages((int) $product['product_id']) as $image) {
+            $add($image['image_file'], $title);
         }
-    );
-    // Natural order puts -2.jpg before -10.jpg.
-    natsort($matches);
-
-    // A numeric suffix is an extra gallery photo; a size suffix gets a label.
-    $sizePhotos = [];
-    $extraPhotos = [];
-    foreach ($matches as $path) {
-        $file = basename($path);
-        $suffix = pathinfo(substr($file, strlen($slug) + 1), PATHINFO_FILENAME);
-
-        if (ctype_digit($suffix)) {
-            $extraPhotos[] = $file;
-        } elseif (preg_match('/^(\d+)(ml|g|l|kg)$/', $suffix, $m)) {
-            $sizePhotos[] = [$file, $title . ', ' . $m[1] . ' ' . $m[2]];
-        }
-    }
-
-    foreach ($sizePhotos as $size) {
-        $add($size[0], $size[1]);
-    }
-    foreach ($extraPhotos as $file) {
-        $add($file, $title);
     }
 
     return $photos;
@@ -94,7 +64,7 @@ function cc_product_gallery($product)
  * Returns the banner URL for a category, or null when there is none.
  * Subcategories fall back to their parent's banner.
  */
-function cc_category_banner($categoryName, $parentName = null)
+function hm_category_banner($categoryName, $parentName = null)
 {
     $dir = __DIR__ . '/../images/categories/';
 
@@ -103,7 +73,7 @@ function cc_category_banner($categoryName, $parentName = null)
             continue;
         }
         foreach (['jpg', 'jpeg', 'png', 'webp', 'gif'] as $ext) {
-            $file = cc_slug($name) . '.' . $ext;
+            $file = hm_slug($name) . '.' . $ext;
             if (is_file($dir . $file)) {
                 return BASE_URL . 'images/categories/' . $file;
             }
@@ -115,8 +85,8 @@ function cc_category_banner($categoryName, $parentName = null)
 
 /* ---------- Size names ---------- */
 
-/** "250ml" becomes "250 ml", as the CMS shows sizes. */
-function cc_size_label($sizeName)
+/** Adds a space between a number and its unit, e.g. "120cm" becomes "120 cm". */
+function hm_size_label($sizeName)
 {
     $label = trim((string) $sizeName);
     return preg_replace('/^(\d+(?:\.\d+)?)\s*(ml|g|kg|l)$/i', '$1 $2', $label);
@@ -126,7 +96,7 @@ function cc_size_label($sizeName)
  * "250 ml" or "250ml" becomes "250ml", the suffix used in photo file names.
  * Both the grid and the cart need the same key to find a size's photo.
  */
-function cc_size_key($sizeName)
+function hm_size_key($sizeName)
 {
     return strtolower(preg_replace('/\s+/', '', (string) $sizeName));
 }
@@ -134,53 +104,54 @@ function cc_size_key($sizeName)
 /* ---------- Media for the product page and cart ---------- */
 
 /**
- * Photos for the product page, as on the CMS:
- *  - 'all'   every photo, shown before a size is chosen;
- *  - 'sizes' for each size key, that size's photo followed by the shared extra photos.
- * Sizes without their own photo are left out, so the page keeps the full gallery.
+ * Photos for the product page:
+ *  - 'all'     every photo, shown before an option is chosen;
+ *  - 'options' for each option (by size_id) that has its own photo: that photo
+ *              first, then the product's extra photos.
+ * Options without their own photo are left out, so the page keeps the full gallery.
+ * $options is the list from ProductController::getProductSizes().
  */
-function cc_product_media($product)
+function hm_product_media($product, array $options = [])
 {
-    $all = cc_product_gallery($product);
-    $slug = cc_slug($product['product_title'] ?? '');
-    $sizes = [];
-    $extras = [];
+    $all = hm_product_gallery($product);
+    $extras = array_slice($all, 1);
+    $byOption = [];
 
-    foreach ($all as $photo) {
-        $file = rawurldecode(basename($photo['src']));
-        $suffix = pathinfo(substr($file, strlen($slug) + 1), PATHINFO_FILENAME);
-
-        if (strpos($file, $slug . '-') === 0 && ctype_digit($suffix)) {
-            $extras[] = $photo;
-        } elseif (strpos($file, $slug . '-') === 0 && preg_match('/^\d+(ml|g|l|kg)$/', $suffix)) {
-            $sizes[$suffix] = $photo;
+    foreach ($options as $option) {
+        $file = basename((string) ($option['option_image'] ?? ''));
+        if ($file === '' || !is_file(__DIR__ . '/../images/products/' . $file)) {
+            continue;
         }
+        $src = BASE_URL . 'images/products/' . rawurlencode($file);
+        $label = ($product['product_title'] ?? '') . ' in ' . $option['size_name'];
+        $rest = array_values(array_filter($extras, function ($photo) use ($src) { return $photo['src'] !== $src; }));
+        $byOption[(int) $option['size_id']] = array_merge([['src' => $src, 'label' => $label]], $rest);
     }
 
-    $bySize = [];
-    foreach ($sizes as $key => $photo) {
-        $bySize[$key] = array_merge([$photo], $extras);
-    }
-
-    return ['all' => $all, 'sizes' => $bySize];
+    return ['all' => $all, 'options' => $byOption];
 }
 
-/** The photo for a cart line: the chosen size's photo when there is one, else the main photo. */
-function cc_cart_image($product, $sizeName = '')
+/**
+ * The photo for a cart, checkout or order line: the chosen option's own photo
+ * when it has one, else the product's main photo. $item needs the product id
+ * (p_id or product_id) and, for an option, size_id.
+ */
+function hm_cart_image($item, $sizeName = '')
 {
     $dir = __DIR__ . '/../images/products/';
-    $slug = cc_slug($product['product_title'] ?? '');
+    $productId = (int) ($item['p_id'] ?? $item['product_id'] ?? 0);
+    $sizeId = (int) ($item['size_id'] ?? 0);
 
-    if ($sizeName !== '' && $slug !== '') {
-        foreach (['jpg', 'jpeg', 'png', 'webp'] as $ext) {
-            $file = $slug . '-' . cc_size_key($sizeName) . '.' . $ext;
-            if (is_file($dir . $file)) {
-                return BASE_URL . 'images/products/' . rawurlencode($file);
-            }
+    if ($productId > 0 && $sizeId > 0) {
+        require_once __DIR__ . '/../controllers/ProductController.php';
+        $option = (new ProductController())->getProductSize($productId, $sizeId);
+        $file = $option ? basename((string) ($option['option_image'] ?? '')) : '';
+        if ($file !== '' && is_file($dir . $file)) {
+            return BASE_URL . 'images/products/' . rawurlencode($file);
         }
     }
 
-    $main = basename(trim($product['product_image'] ?? ''));
+    $main = basename(trim($item['product_image'] ?? ''));
     if ($main !== '' && is_file($dir . $main)) {
         return BASE_URL . 'images/products/' . rawurlencode($main);
     }
@@ -190,14 +161,14 @@ function cc_cart_image($product, $sizeName = '')
 
 /* ---------- Display helpers ---------- */
 
-/** Price as the CMS shows it, e.g. GH₵65.00 */
-function cc_money($amount)
+/** Price in Ghana cedis, e.g. GH₵4,200.00 */
+function hm_money($amount)
 {
     return 'GH₵' . number_format((float) $amount, 2);
 }
 
 /** Escapes text for HTML. */
-function cc_e($text)
+function hm_e($text)
 {
     return htmlspecialchars((string) $text, ENT_QUOTES, 'UTF-8');
 }

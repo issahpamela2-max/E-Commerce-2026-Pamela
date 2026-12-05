@@ -1,17 +1,43 @@
 <?php
 
 /*
- * Shop details used on pages and in emails. Change them here only.
- * core/core.php loads this so both sides always show the same values.
- * PLACEHOLDERS: the name, email and phone number below must be replaced
- * with the business's real details.
+ * Shop details used on pages and in emails. They are edited by the admin in
+ * Admin > Settings > Site content > Store details (saved in hm_settings);
+ * the starting values are in core/site_content.php. core/core.php loads this
+ * so the storefront, admin and emails always show the same values.
  */
-const CC_SITE_NAME = 'Furniture Store';
-const CC_SITE_TAGLINE = 'Furniture made in our Obuasi workshop, plus home décor to finish every room.';
-const CC_CONTACT_EMAIL = 'hello@example.com';
-const CC_CONTACT_PHONE = '+233 24 123 4567';
-const CC_CONTACT_HOURS = 'Monday to Saturday, 9:00 am to 6:00 pm';
-const CC_STUDIO_LOCATION = 'Obuasi, Ashanti Region, Ghana';
+require_once __DIR__ . '/site_content.php';
 
-/* Products with this many or fewer left are shown as low stock to the admin. */
-const CC_LOW_STOCK = 5;
+define('HM_SITE_NAME', hm_setting('store_name') !== '' ? hm_setting('store_name') : 'Homely');
+define('HM_SITE_TAGLINE', hm_t('store_tagline'));
+define('HM_CONTACT_EMAIL', hm_setting('contact_email'));
+define('HM_CONTACT_PHONE', hm_setting('contact_phone'));
+define('HM_CONTACT_HOURS', hm_setting('contact_hours'));
+define('HM_STUDIO_LOCATION', hm_setting('store_location'));
+
+/* WhatsApp number in international form, digits only; empty hides the WhatsApp buttons. */
+define('HM_WHATSAPP_NUMBER', preg_replace('/\D+/', '', (string) hm_setting('whatsapp_number')));
+
+/* Payment methods shown in the footer. */
+define('HM_PAYMENT_METHODS', hm_t('payment_methods'));
+
+/* Products with this many or fewer left are shown as low stock. */
+define('HM_LOW_STOCK', max(0, (int) hm_setting('low_stock')));
+
+/** A link that opens a WhatsApp chat with the shop, with an optional first message. */
+function hm_whatsapp_url($message = '')
+{
+    return 'https://wa.me/' . HM_WHATSAPP_NUMBER . ($message !== '' ? '?text=' . rawurlencode($message) : '');
+}
+
+/** True when a WhatsApp number is set (the buttons are hidden otherwise). */
+function hm_has_whatsapp()
+{
+    return strlen(HM_WHATSAPP_NUMBER) >= 8;
+}
+
+/** "tel:" form of the shop's phone number. */
+function hm_phone_href()
+{
+    return 'tel:' . preg_replace('/[^\d+]/', '', HM_CONTACT_PHONE);
+}

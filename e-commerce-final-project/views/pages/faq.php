@@ -1,39 +1,26 @@
 <?php
-// Static FAQ page for shoppers. Answers are kept in one array below, so the
-// page is just text and there's nothing to maintain in the database.
+// FAQ page. Questions and answers are edited in Admin > Site content > Help & policies.
 require_once __DIR__ . '/../../core/core.php';
 
-// PLACEHOLDER answers: confirm delivery areas and policies with the business.
-$questions = [
-    'Do you make all the products you sell?' =>
-        'We make all our furniture in our own workshop in Obuasi. Our home décor (rugs, curtains, mirrors, lighting and accessories) comes from trusted suppliers; each product page shows which is which.',
-    'Where do you deliver?' =>
-        'We deliver from Obuasi. The delivery areas and charges are shown at checkout.',
-    'How can I pay?' =>
-        'You pay online with mobile money or a bank card through Paystack. We never see or store your card details.',
-    'How do I track my order?' =>
-        'Sign in and open My orders. Each order shows whether it has been received, is being prepared, is out for delivery or has been delivered.',
-    'What if an item arrives damaged?' =>
-        'Send us a photo within 48 hours and we will arrange a repair or replacement. See Delivery and returns for details.',
-];
+$questions = hm_list('faq_items');
 
 $pageTitle = 'Frequently asked questions';
-$pageDescription = 'Answers about ' . CC_SITE_NAME . ' products, delivery, payment and returns.';
+$pageDescription = 'Answers about ' . HM_SITE_NAME . ' products, delivery, payment and returns.';
 require_once __DIR__ . '/../layout/header.php';
 ?>
 
-<main class="cc-info">
-    <a class="cc-back" href="<?php echo BASE_URL; ?>index.php" data-back>Back</a>
+<main class="hm-info">
+    <a class="hm-back" href="<?php echo BASE_URL; ?>index.php" data-back>Back</a>
 
     <h1>Frequently asked questions</h1>
-    <p class="cc-info-lead">Cannot find your answer? <a href="<?php echo BASE_URL; ?>views/pages/contact.php">Contact us</a>.</p>
+    <?php if (hm_setting('faq_intro') !== ''): ?><p class="hm-info-lead"><?php echo hm_format_inline(hm_t('faq_intro')); ?></p><?php endif; ?>
 
-    <div class="cc-faq">
-        <?php /* Array keys become the <summary> lines; answers sit in collapsible <details>. */ ?>
-        <?php foreach ($questions as $question => $answer): ?>
+    <div class="hm-faq">
+        <?php foreach ($questions as $item): ?>
+            <?php if (trim($item['question'] ?? '') === '') { continue; } ?>
             <details>
-                <summary><?php echo e($question); ?></summary>
-                <p><?php echo e($answer); ?></p>
+                <summary><?php echo e(hm_fill($item['question'])); ?></summary>
+                <div class="hm-rich"><?php echo hm_format($item['answer'] ?? '', 3); ?></div>
             </details>
         <?php endforeach; ?>
     </div>
