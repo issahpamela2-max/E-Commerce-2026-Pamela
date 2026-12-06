@@ -8,7 +8,7 @@
  */
 require_once __DIR__ . '/site_content.php';
 
-define('HM_SITE_NAME', hm_setting('store_name') !== '' ? hm_setting('store_name') : 'Homely');
+define('HM_SITE_NAME', hm_setting('store_name') !== '' ? hm_setting('store_name') : 'Manuel Furniture Works');
 define('HM_SITE_TAGLINE', hm_t('store_tagline'));
 define('HM_CONTACT_EMAIL', hm_setting('contact_email'));
 define('HM_CONTACT_PHONE', hm_setting('contact_phone'));

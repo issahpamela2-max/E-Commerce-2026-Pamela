@@ -1,7 +1,7 @@
 /*
- * Homely base styles: page structure, forms, buttons, shop layout helpers.
+ * Manuel Furniture Works base styles: page structure, forms, buttons, shop layout helpers.
  * Loaded first by views/layout/header.php; colours and fonts come from the
- * --brand-* tokens in app.css, and storefront.css adds the Homely look on top.
+ * --brand-* tokens in app.css, and storefront.css adds the storefront look on top.
  */
 
 :root {

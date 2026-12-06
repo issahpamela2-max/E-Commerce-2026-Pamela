@@ -1,5 +1,5 @@
 /*
- * Homely Workshop Manager (the admin area). Loaded by views/layout/admin_header.php
+ * Workshop Manager (the admin area). Loaded by views/layout/admin_header.php
  * after app.css, which holds the brand colours (--brand-*) and shared pieces
  * (status badges, charts, popups). Layout: a light sidebar grouped by how the
  * business works, a slim top bar, and white cards on an ivory page.

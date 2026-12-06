@@ -31,7 +31,7 @@ define('SMTP_PASS', '');                               // FILL IN (app password)
 /* With Gmail the sender must be the same account. */
 define('MAIL_FROM', SMTP_USER);
 // The sender name follows the store name set in Admin > Site content.
-define('MAIL_FROM_NAME', defined('HM_SITE_NAME') ? HM_SITE_NAME : 'Homely');
+define('MAIL_FROM_NAME', defined('HM_SITE_NAME') ? HM_SITE_NAME : 'Manuel Furniture Works');
 
 /* Customer replies, contact-form messages and new custom requests go here. */
 define('MAIL_REPLY_TO', SMTP_USER);

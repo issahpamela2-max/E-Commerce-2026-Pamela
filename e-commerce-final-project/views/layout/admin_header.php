@@ -1,6 +1,6 @@
 <?php
 /*
- * Homely Workshop Manager: the frame around every page in views/admin/.
+ * Workshop Manager: the frame around every page in views/admin/.
  * A light sidebar grouped the way the business works (overview, sales,
  * workshop, catalogue, settings) and a top bar with the signed-in admin.
  * Styles: css/admin.css. Only admins get in; everyone else is sent to sign in.

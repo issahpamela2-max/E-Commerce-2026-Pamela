@@ -6,7 +6,7 @@
  * is simply not shown and customers sign in with their email and password.
  *
  * Getting the values (free, about 10 minutes):
- *  1. Go to https://console.cloud.google.com/ and create a project (e.g. "Homely website").
+ *  1. Go to https://console.cloud.google.com/ and create a project (e.g. "Manuel Furniture Works website").
  *  2. APIs & Services > OAuth consent screen: choose "External", enter the store
  *     name, support email and logo, and add the scopes "email", "profile" and "openid".
  *  3. APIs & Services > Credentials > Create credentials > OAuth client ID:

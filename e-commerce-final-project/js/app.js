@@ -3,7 +3,7 @@
  *
  * - Adds the form token (csrf_token) to every POST form.
  * - Show / hide button on every password field.
- * - Homely notices (corner cards) and confirmations (a styled <dialog>)
+ * - Store notices (corner cards) and confirmations (a styled <dialog>)
  *   instead of browser pop-ups. No outside library is needed.
  * - Back links that return to the previous page inside the site.
  * - Forms marked data-ajax are sent without reloading the page, so what the
@@ -71,7 +71,7 @@
     /* ---------- Dialogs (alerts and confirmations) ---------- */
 
     /**
-     * Opens a Homely dialog and resolves to true (confirmed) or false.
+     * Opens the store's styled dialog and resolves to true (confirmed) or false.
      * Uses the browser's own <dialog>, which traps focus and closes on Escape.
      */
     function openDialog(options) {

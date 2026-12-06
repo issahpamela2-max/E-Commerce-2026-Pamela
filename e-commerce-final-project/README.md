@@ -1,4 +1,4 @@
-# Homely: furniture and home décor store
+# Manuel Furniture Works: furniture and home décor store
 
 An online store for a furniture workshop and home décor retailer in Obuasi, Ghana.
 The business makes its own furniture and sources home décor from trusted suppliers,
