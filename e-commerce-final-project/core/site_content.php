@@ -389,9 +389,9 @@ function hm_content_schema()
                     'store_logo' => ['type' => 'image', 'label' => 'Logo (optional)', 'default' => '', 'alt' => '', 'optional' => true, 'help' => 'Leave empty to use the built-in Manuel Furniture Works logo. A square or wide PNG with a transparent background works best.'],
                 ]],
                 ['title' => 'Contact and location', 'fields' => [
-                    'contact_email' => ['type' => 'email', 'label' => 'Email address', 'default' => 'hello@example.com', 'max' => 100, 'required' => true],
-                    'contact_phone' => ['type' => 'tel', 'label' => 'Phone number', 'default' => '+233 24 123 4567', 'max' => 30, 'required' => true],
-                    'whatsapp_number' => ['type' => 'tel', 'label' => 'WhatsApp number', 'default' => '233241234567', 'max' => 20, 'help' => 'In international form, digits only (for example 233241234567). Leave empty to hide the WhatsApp buttons.'],
+                    'contact_email' => ['type' => 'email', 'label' => 'Email address', 'default' => 'manuelfurnitureworks@gmail.com', 'max' => 100, 'required' => true],
+                    'contact_phone' => ['type' => 'tel', 'label' => 'Phone number', 'default' => '059 592 3704', 'max' => 30, 'required' => true],
+                    'whatsapp_number' => ['type' => 'tel', 'label' => 'WhatsApp number', 'default' => '233595923704', 'max' => 20, 'help' => 'In international form, digits only (for example 233595923704 for 059 592 3704). Leave empty to hide the WhatsApp buttons.'],
                     'store_location' => ['type' => 'text', 'label' => 'Address', 'default' => 'Obuasi, Ashanti Region, Ghana', 'max' => 160, 'required' => true],
                     'store_town' => ['type' => 'text', 'label' => 'Town (short)', 'default' => 'Obuasi', 'max' => 60, 'required' => true, 'help' => 'Used in phrases such as "Made in our {town} workshop".'],
                     'contact_hours' => ['type' => 'text', 'label' => 'Opening hours', 'default' => 'Monday to Saturday, 9:00 am to 6:00 pm', 'max' => 120],
@@ -481,7 +481,7 @@ function hm_content_schema()
                 ]],
                 ['title' => '5. Custom furniture', 'fields' => [
                     'custom_show' => $show('Show this section'),
-                    'custom_image1' => ['type' => 'image', 'label' => 'Large photo', 'default' => 'home/workshop-carpenter.jpg', 'alt' => 'A carpenter shaping a piece of wood at the workshop bench'],
+                    'custom_image1' => ['type' => 'image', 'label' => 'Large photo', 'default' => 'home/owner-wardrobe.jpg', 'alt' => 'The owner of the workshop cleaning a fitted wardrobe he made, with open shelving and a sliding mirrored door'],
                     'custom_image2' => ['type' => 'image', 'label' => 'Small photo', 'default' => 'home/kitchen-wood.jpg', 'alt' => 'Fitted wooden kitchen cabinets'],
                     'custom_eyebrow' => ['type' => 'text', 'label' => 'Small label', 'default' => 'Custom furniture', 'max' => 60],
                     'custom_heading' => ['type' => 'text', 'label' => 'Heading', 'default' => 'Have something specific in mind?', 'max' => 120],
@@ -509,7 +509,7 @@ function hm_content_schema()
                 ]],
                 ['title' => '7. About us', 'fields' => [
                     'about_show' => $show('Show this section'),
-                    'home_about_image' => ['type' => 'image', 'label' => 'Photo', 'default' => 'home/workshop-drilling.jpg', 'alt' => 'A carpenter drilling into a wooden plank in the workshop'],
+                    'home_about_image' => ['type' => 'image', 'label' => 'Photo', 'default' => 'home/owner-wardrobe.jpg', 'alt' => 'The owner of the workshop cleaning a fitted wardrobe he made, with open shelving and a sliding mirrored door'],
                     'home_about_eyebrow' => ['type' => 'text', 'label' => 'Small label', 'default' => 'About us', 'max' => 60],
                     'home_about_heading' => ['type' => 'text', 'label' => 'Heading', 'default' => 'Made with care. Designed around your needs.', 'max' => 120],
                     'home_about_text' => ['type' => 'rich', 'label' => 'Text', 'default' => "We believe furniture should do more than fill a space. It should make everyday living more comfortable and reflect the people who call that space home.\n\nBased in {town}, we make a range of furniture for bedrooms, kitchens, living rooms, dining areas and offices, and we offer customised designs to suit individual preferences. As we grow, we are also bringing together complementary home décor products to make furnishing your space easier.", 'max' => 2000],
@@ -560,7 +560,7 @@ function hm_content_schema()
                         'button' => ['type' => 'text', 'label' => 'Button (optional)', 'max' => 40],
                         'link' => ['type' => 'link', 'label' => 'Button goes to'],
                     ], 'default' => [
-                        ['heading' => 'Our story', 'body' => "We are a furniture business based in {location}. Our furniture is made by our own team, and customers can visit us to buy ready-made pieces or talk to us about something made to order.\n\nThis website brings the same service online, so you can browse, order and follow your purchase from anywhere in Ghana.", 'image' => '', 'button' => '', 'link' => 'page:shop'],
+                        ['heading' => 'Our story', 'body' => "We are a furniture business based in {location}. Our furniture is made by our own team, and customers can visit us to buy ready-made pieces or talk to us about something made to order.\n\nThis website brings the same service online, so you can browse, order and follow your purchase from anywhere in Ghana.", 'image' => 'home/owner-wardrobe.jpg', 'button' => '', 'link' => 'page:shop'],
                         ['heading' => 'What we do', 'body' => "We manufacture furniture for different spaces:\n\n- **Bedrooms** beds and wardrobes\n- **Kitchens** kitchen cabinets\n- **Living rooms** sofas, chairs and tables\n- **Dining areas** dining tables and chairs\n- **Offices** desks and storage\n\nYou can buy ready-made pieces, or ask us to make one to your own design, dimensions, colour and materials.", 'image' => 'home/workshop-drilling.jpg', 'button' => '', 'link' => 'page:shop'],
                         ['heading' => 'Our approach to custom furniture', 'body' => "Every custom request starts with listening. You tell us what you have in mind and share measurements or reference photos. Our workshop then reviews the request to check what can be made, and we may call you with questions.\n\nIf we can make it, we send you a quotation with the price and how long it will take. Work begins once you accept it and pay a {deposit} deposit, online or in person. We will always tell you honestly if a design is not something we can make.", 'image' => '', 'button' => 'Request custom furniture', 'link' => 'page:custom'],
                         ['heading' => 'Growing into home décor', 'body' => "As we grow, we are adding carefully selected home décor products such as rugs, curtains, mirrors, lighting and decorative accessories. Our aim is to make it easier to find furniture and the pieces that go with it in one place.\n\nWe do not make these items ourselves. They come from trusted suppliers, and they are always marked as home décor in our shop, separate from the furniture we make.", 'image' => 'home/decor-mirror.jpg', 'button' => 'Explore the collection', 'link' => 'page:shop'],
@@ -603,7 +603,7 @@ function hm_content_schema()
             'groups' => [
                 ['title' => 'Top of the page', 'fields' => [
                     'cr_meta' => ['type' => 'textarea', 'label' => 'Description for search results', 'default' => 'Commission a custom piece from our {town} workshop: share your idea, get a quote, pay a {deposit} deposit and we build it for you.', 'max' => 300],
-                    'cr_image' => ['type' => 'image', 'label' => 'Photo', 'default' => 'home/workshop-carpenter.jpg', 'alt' => 'A carpenter shaping a piece of wood at the workshop bench'],
+                    'cr_image' => ['type' => 'image', 'label' => 'Photo', 'default' => 'home/owner-wardrobe.jpg', 'alt' => 'The owner of the workshop cleaning a fitted wardrobe he made, with open shelving and a sliding mirrored door'],
                     'cr_eyebrow' => ['type' => 'text', 'label' => 'Small label', 'default' => 'Bespoke furniture', 'max' => 60],
                     'cr_heading' => ['type' => 'text', 'label' => 'Heading', 'default' => 'Have a design in mind?', 'max' => 100, 'required' => true],
                     'cr_heading_em' => ['type' => 'text', 'label' => 'Heading, second part (in italics)', 'default' => "Let's bring it to life.", 'max' => 100],

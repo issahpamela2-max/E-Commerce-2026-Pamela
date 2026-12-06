@@ -89,7 +89,7 @@ $navItems[] = ['label' => 'Contact', 'href' => BASE_URL . 'views/pages/contact.p
 
     <link rel="stylesheet" href="<?php echo BASE_URL; ?>css/base.css?v=20261128-1">
 <?php require __DIR__ . '/head_assets.php'; ?>
-    <link rel="stylesheet" href="<?php echo BASE_URL; ?>css/storefront.css?v=20261206-1">
+    <link rel="stylesheet" href="<?php echo BASE_URL; ?>css/storefront.css?v=20261206-2">
 </head>
 
 <body data-compare-url="<?php echo BASE_URL; ?>views/compare.php">

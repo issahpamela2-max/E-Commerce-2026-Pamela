@@ -181,17 +181,18 @@ To change the live database later, run the new migration file on it in phpMyAdmi
 
 ## Before going live
 
-These are placeholders on purpose, to be confirmed with the business owner:
+To confirm with the business owner before going live:
 
-- [ ] **Business details** in Admin → Settings → Site content → Store details: email (`hello@example.com`),
-      phone number and WhatsApp number (international digits, e.g. 233241234567), address and opening hours.
+- [ ] **Business details** in Admin → Settings → Site content → Store details: the defaults are the business's
+      email (manuelfurnitureworks@gmail.com), phone (059 592 3704) and WhatsApp number (233595923704);
+      confirm the address and opening hours.
 - [ ] **Map**: in the same place, set "Location on the map" to the workshop's exact pin (latitude, longitude
       from Google Maps) and, if the business has one, its Google Maps link for directions.
 - [ ] **Google sign-in** (optional): create `core/google_config.php` and add the live site's
       `actions/google_callback.php` address as an authorised redirect URI in Google Cloud Console.
 - [ ] **Paystack live keys** in `core/paystack_config.php`, and the live **webhook URL** in the Paystack dashboard.
       Then decide whether to keep "Pay with MoMo directly" (`MOMO_ENABLED` in `core/momo_config.php`).
-- [ ] **Real email**: enter the Gmail address and app password in `core/mail_config.php`, then run
+- [ ] **Real email**: enter the app password for manuelfurnitureworks@gmail.com in `core/mail_config.php`, then run
       `tools/send_test_email.php` to confirm. Contact messages and new custom requests go to that inbox.
 - [ ] **Delivery fees and times**: the 19 areas use sample fees. Set the real ones in Admin → Sales → Delivery areas.
 - [ ] **Products and categories**: replace the 15 sample products and photos (and "Sample supplier A/B/C")

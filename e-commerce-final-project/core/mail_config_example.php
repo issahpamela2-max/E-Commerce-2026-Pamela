@@ -25,7 +25,7 @@ define('MAIL_ENABLED', true);
 
 define('SMTP_HOST', 'smtp.gmail.com');
 define('SMTP_PORT', 587);
-define('SMTP_USER', 'your.store.account@gmail.com');   // FILL IN
+define('SMTP_USER', 'manuelfurnitureworks@gmail.com');
 define('SMTP_PASS', '');                               // FILL IN (app password)
 
 /* With Gmail the sender must be the same account. */
