@@ -24,5 +24,5 @@ if (strpos($metaImage, '://') === false) {
     <meta property="og:url" content="<?php echo e(absolute_url($_SERVER['REQUEST_URI'] ?? BASE_URL)); ?>">
     <meta property="og:image" content="<?php echo e($metaImage); ?>">
     <meta name="twitter:card" content="summary_large_image">
-    <link rel="icon" href="<?php echo BASE_URL; ?>images/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="<?php echo BASE_URL; ?>css/app.css?v=20261128-1">
+    <link rel="icon" href="<?php echo BASE_URL; ?>images/favicon.svg?v=2" type="image/svg+xml">
+    <link rel="stylesheet" href="<?php echo BASE_URL; ?>css/app.css?v=20261206-1">

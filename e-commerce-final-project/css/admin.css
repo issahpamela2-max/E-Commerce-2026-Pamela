@@ -36,9 +36,11 @@
     padding: 20px 14px 16px;
 }
 .hm-admin-brand { display: flex; align-items: center; gap: 10px; padding: 4px 10px 18px; margin-bottom: 6px; border-bottom: 1px solid var(--brand-sand); text-decoration: none; color: var(--brand-terracotta); }
-.hm-admin-brand .lx-brand-mark { width: 30px; height: 30px; fill: currentColor; flex: none; }
-.hm-admin-brand strong { display: block; font: 700 22px/1 var(--brand-serif); color: var(--brand-terracotta); }
-.hm-admin-brand small { display: block; margin-top: 4px; font-size: 10px; font-weight: 600; letter-spacing: .1em; white-space: nowrap; text-transform: uppercase; color: var(--brand-grey); }
+.hm-admin-brand .lx-brand-mark { width: 38px; height: 38px; fill: currentColor; flex: none; }
+.hm-admin-brand strong { display: block; font: 800 20px/1 var(--brand-logo); letter-spacing: .02em; text-transform: uppercase; color: var(--brand-terracotta); }
+.hm-admin-brand .lx-brand-name { display: flex; flex-direction: column; }
+.hm-admin-brand .lx-brand-sub { margin-top: 3px; font-size: 7.5px; font-weight: 500; letter-spacing: .26em; text-transform: uppercase; white-space: nowrap; }
+.hm-admin-brand small { display: block; margin-top: 7px; font-size: 10px; font-weight: 600; letter-spacing: .1em; white-space: nowrap; text-transform: uppercase; color: var(--brand-grey); }
 
 .hm-admin-menu { flex: 1; }
 .hm-admin-menu-label { margin: 18px 10px 6px; font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--brand-grey); }

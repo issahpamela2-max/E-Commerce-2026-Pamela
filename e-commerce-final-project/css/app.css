@@ -24,6 +24,7 @@
     --brand-accent: #E6A18A;
     --brand-serif: "Playfair Display", Georgia, serif;
     --brand-sans: "Inter", "Segoe UI", system-ui, sans-serif;
+    --brand-logo: "Montserrat", "Segoe UI", system-ui, sans-serif; /* the logo lettering only */
 }
 
 /* html:root beats the plain :root blocks in base.css whatever order the files

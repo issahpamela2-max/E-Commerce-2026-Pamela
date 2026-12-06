@@ -29,7 +29,7 @@ $ordersUrl = BASE_URL . (is_customer() ? 'views/account/orders.php' : 'views/log
                 <a class="lx-brand lx-brand--foot" href="<?php echo BASE_URL; ?>index.php">
                     <?php require __DIR__ . '/brand_mark.php'; ?>
                     <span class="lx-brand-text">
-                        <strong><?php echo e(HM_SITE_NAME); ?></strong>
+                        <?php require __DIR__ . '/brand_name.php'; ?>
                         <small><?php echo e(HM_SITE_TAGLINE); ?></small>
                     </span>
                 </a>

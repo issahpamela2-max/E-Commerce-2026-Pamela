@@ -32,8 +32,8 @@ $errorText = $errorTexts[$errorCode] ?? $errorTexts[500];
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex">
     <title><?php echo htmlspecialchars($errorTitle); ?> | <?php echo htmlspecialchars(defined('HM_SITE_NAME') ? HM_SITE_NAME : 'Store'); ?></title>
-    <link rel="icon" href="<?php echo $errorBase; ?>images/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="<?php echo $errorBase; ?>css/app.css?v=20261128-1">
+    <link rel="icon" href="<?php echo $errorBase; ?>images/favicon.svg?v=2" type="image/svg+xml">
+    <link rel="stylesheet" href="<?php echo $errorBase; ?>css/app.css?v=20261206-1">
 </head>
 <body class="hm-error-body">
     <main class="hm-error-page">

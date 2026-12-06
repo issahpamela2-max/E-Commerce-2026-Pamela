@@ -386,7 +386,7 @@ function hm_content_schema()
                     'store_name' => ['type' => 'text', 'label' => 'Store name', 'default' => 'Manuel Furniture Works', 'max' => 60, 'required' => true],
                     'store_tagline' => ['type' => 'text', 'label' => 'Short description', 'default' => 'Furniture & Home Décor', 'max' => 60, 'help' => 'Under the name in the footer and on invoices, and in the browser tab on the homepage.'],
                     'store_summary' => ['type' => 'textarea', 'label' => 'About the store in one or two sentences', 'default' => 'We make furniture in {town} for bedrooms, kitchens, living rooms, dining areas and offices, take custom orders, and offer home décor to complete your space.', 'max' => 400, 'help' => 'Shown in the footer and used as the description search engines show.'],
-                    'store_logo' => ['type' => 'image', 'label' => 'Logo (optional)', 'default' => '', 'alt' => '', 'optional' => true, 'help' => 'Leave empty to use the house symbol. A square or wide PNG with a transparent background works best.'],
+                    'store_logo' => ['type' => 'image', 'label' => 'Logo (optional)', 'default' => '', 'alt' => '', 'optional' => true, 'help' => 'Leave empty to use the built-in Manuel Furniture Works logo. A square or wide PNG with a transparent background works best.'],
                 ]],
                 ['title' => 'Contact and location', 'fields' => [
                     'contact_email' => ['type' => 'email', 'label' => 'Email address', 'default' => 'hello@example.com', 'max' => 100, 'required' => true],

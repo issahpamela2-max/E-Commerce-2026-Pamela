@@ -34,10 +34,10 @@ $backUrl = is_admin()
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex">
     <title><?php echo e(($isPaid ? 'Receipt ' : 'Invoice ') . hm_order_number($order) . ' | ' . HM_SITE_NAME); ?></title>
-    <link rel="icon" href="<?php echo BASE_URL; ?>images/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="<?php echo BASE_URL; ?>images/favicon.svg?v=2" type="image/svg+xml">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@800&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
     <style>
         :root { --terracotta: #B9573D; --ink: #332B28; --muted: #75665E; --line: #E6C6B4; --cream: #FAF7F2; }
         * { box-sizing: border-box; }
@@ -49,8 +49,8 @@ $backUrl = is_admin()
         .iv-sheet { max-width: 820px; margin: 18px auto 40px; background: #fff; padding: 48px 52px; border-top: 6px solid var(--terracotta); box-shadow: 0 10px 30px rgba(51, 43, 40, .08); }
         .iv-head { display: flex; justify-content: space-between; gap: 30px; align-items: flex-start; }
         .iv-brand { display: flex; gap: 12px; align-items: center; }
-        .iv-brand svg { width: 42px; height: 42px; fill: var(--terracotta); }
-        .iv-brand strong { display: block; font: 600 26px/1 'Playfair Display', Georgia, serif; }
+        .iv-brand svg { width: 52px; height: 52px; fill: #332B28; }
+        .iv-brand strong { display: block; font: 800 24px/1.1 'Montserrat', 'Segoe UI', sans-serif; letter-spacing: .02em; text-transform: uppercase; color: #332B28; }
         .iv-brand small { color: var(--muted); }
         .iv-title { text-align: right; }
         .iv-title h1 { margin: 0; font: 600 30px/1.1 'Playfair Display', Georgia, serif; color: var(--terracotta); }

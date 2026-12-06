@@ -83,13 +83,13 @@ $navItems[] = ['label' => 'Contact', 'href' => BASE_URL . 'views/pages/contact.p
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@800&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap"
         rel="stylesheet"
     >
 
     <link rel="stylesheet" href="<?php echo BASE_URL; ?>css/base.css?v=20261128-1">
 <?php require __DIR__ . '/head_assets.php'; ?>
-    <link rel="stylesheet" href="<?php echo BASE_URL; ?>css/storefront.css?v=20261202-1">
+    <link rel="stylesheet" href="<?php echo BASE_URL; ?>css/storefront.css?v=20261206-1">
 </head>
 
 <body data-compare-url="<?php echo BASE_URL; ?>views/compare.php">
@@ -109,7 +109,7 @@ $navItems[] = ['label' => 'Contact', 'href' => BASE_URL . 'views/pages/contact.p
             <?php endif; ?>
             <a class="lx-brand" href="<?php echo BASE_URL; ?>index.php" aria-label="<?php echo e(HM_SITE_NAME); ?> home">
                 <?php require __DIR__ . '/brand_mark.php'; ?>
-                <strong><?php echo e(HM_SITE_NAME); ?></strong>
+                <?php require __DIR__ . '/brand_name.php'; ?>
             </a>
         </div>
 
