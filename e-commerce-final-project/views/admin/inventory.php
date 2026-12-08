@@ -113,17 +113,17 @@ require_once __DIR__ . '/../layout/admin_header.php';
 .inv-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
 .inv-bar .cr-filters { margin: 0; }
 .cr-filters { display: flex; flex-wrap: wrap; gap: 8px; }
-.cr-filters a { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--brand-clay); background: var(--brand-white); color: var(--brand-charcoal); font-size: 13.5px; font-weight: 500; text-decoration: none; }
-.cr-filters a span { min-width: 20px; padding: 1px 7px; border-radius: 999px; background: var(--brand-sand); font-size: 12px; text-align: center; }
-.cr-filters a.is-active { background: var(--brand-terracotta); border-color: var(--brand-terracotta); color: var(--brand-white); }
+.cr-filters a { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--brand-line); background: var(--brand-white); color: var(--brand-charcoal); font-size: 13.5px; font-weight: 500; text-decoration: none; }
+.cr-filters a span { min-width: 20px; padding: 1px 7px; border-radius: 999px; background: var(--brand-stone); font-size: 12px; text-align: center; }
+.cr-filters a.is-active { background: var(--brand-primary); border-color: var(--brand-primary); color: var(--brand-white); }
 .cr-filters a.is-active span { background: rgba(255, 255, 255, .25); }
 /* Filter and stock forms use the full width. */
 form.inv-search, form[data-inventory] { max-width: none; margin: 0; }
 form[data-inventory] div { margin-bottom: 0; }
 .inv-search { display: flex; gap: 8px; align-items: center; }
-form.inv-search input { width: 280px; margin: 0; padding: 9px 12px; border: 1px solid var(--brand-clay); border-radius: 8px; font: inherit; }
-form .inv-qty { width: 96px; margin: 0; padding: 7px 10px; border: 1px solid var(--brand-clay); border-radius: 8px; font: inherit; }
-.inv-qty.is-changed { border-color: var(--brand-terracotta); background: var(--brand-ivory); font-weight: 600; }
+form.inv-search input { width: 280px; margin: 0; padding: 9px 12px; border: 1px solid var(--brand-line); border-radius: 8px; font: inherit; }
+form .inv-qty { width: 96px; margin: 0; padding: 7px 10px; border: 1px solid var(--brand-line); border-radius: 8px; font: inherit; }
+.inv-qty.is-changed { border-color: var(--brand-primary); background: var(--brand-mist); font-weight: 600; }
 .inv-save { position: sticky; bottom: 0; display: flex; justify-content: flex-end; align-items: center; gap: 14px; padding: 14px 0 2px; background: var(--brand-white); }
 </style>
 

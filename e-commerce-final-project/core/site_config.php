@@ -41,3 +41,9 @@ function hm_phone_href()
 {
     return 'tel:' . preg_replace('/[^\d+]/', '', HM_CONTACT_PHONE);
 }
+
+/** The shop's email for display, allowed to break onto a new line only before the @ in narrow columns. */
+function hm_email_html()
+{
+    return str_replace('@', '<wbr>@', e(HM_CONTACT_EMAIL));
+}

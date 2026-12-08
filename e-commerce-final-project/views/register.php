@@ -78,7 +78,7 @@ require_once __DIR__ . '/layout/header.php';
 
                 <div class="hm-field">
                     <label for="region">Region</label>
-                    <select id="region" name="region" required autocomplete="address-level1">
+                    <select id="region" name="region" required autocomplete="address-level1" data-required-message="Choose your region.">
                         <option value="">Choose your region</option>
                         <?php foreach (HM_GHANA_REGIONS as $regionName): ?>
                             <option value="<?php echo e($regionName); ?>" <?php echo hm_old('region') === $regionName ? 'selected' : ''; ?>><?php echo e($regionName); ?></option>
@@ -117,7 +117,6 @@ require_once __DIR__ . '/layout/header.php';
     </div>
 </main>
 
-<script src="<?php echo BASE_URL; ?>js/validate.js?v=20261122"></script>
 <?php
 hm_forget_old();
 require_once __DIR__ . '/layout/footer.php';

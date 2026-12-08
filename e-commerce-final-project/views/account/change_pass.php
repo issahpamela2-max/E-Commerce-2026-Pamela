@@ -31,7 +31,7 @@ require_once __DIR__ . '/../layout/header.php';
 
                 <div class="hm-field">
                     <label for="current_password">Current password</label>
-                    <input type="password" id="current_password" name="current_password" autocomplete="current-password" required>
+                    <input type="password" id="current_password" name="current_password" autocomplete="current-password" required data-required-message="Enter your current password.">
                     <span class="hm-field-error" data-error-for="current_password"></span>
                 </div>
 
@@ -64,5 +64,4 @@ require_once __DIR__ . '/../layout/header.php';
 </div>
 </main>
 
-<script src="<?php echo BASE_URL; ?>js/validate.js?v=20261122"></script>
 <?php require_once __DIR__ . '/../layout/footer.php'; ?>

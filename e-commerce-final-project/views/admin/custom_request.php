@@ -306,9 +306,9 @@ if ($suggestedFee === null && !$isPickup && $request['delivery_area_id']) {
 .cr-quote-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 16px; align-items: start; }
 .cr-quote-form .cr-wide { grid-column: 1 / -1; }
 .cr-quote-form .form-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-.cr-quote-preview { margin: 0 0 12px; font-weight: 600; color: var(--brand-terracotta-deep); }
+.cr-quote-preview { margin: 0 0 12px; font-weight: 600; color: var(--brand-primary-deep); }
 .cr-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; margin-top: 16px; }
-.cr-photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; border: 1px solid var(--brand-clay); display: block; }
+.cr-photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; border: 1px solid var(--brand-line); display: block; }
 .cr-subhead { margin: 20px 0 10px; font-size: 15px; }
 .cr-nowrap { white-space: nowrap; }
 .cr-cancel summary { cursor: pointer; font-weight: 600; color: #A33A2B; }

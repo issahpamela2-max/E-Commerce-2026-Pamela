@@ -436,7 +436,7 @@ require_once __DIR__ . '/layout/header.php';
                                     <legend>Your rating</legend>
                                     <div class="pd-star-inputs">
                                         <?php for ($s = 5; $s >= 1; $s--): ?>
-                                            <input type="radio" id="rating-<?php echo $s; ?>" name="rating" value="<?php echo $s; ?>" <?php echo $ownRating === $s ? 'checked' : ''; ?>>
+                                            <input type="radio" id="rating-<?php echo $s; ?>" name="rating" value="<?php echo $s; ?>" required data-required-message="Choose from 1 to 5 stars." <?php echo $ownRating === $s ? 'checked' : ''; ?>>
                                             <label for="rating-<?php echo $s; ?>" title="<?php echo $s; ?> star<?php echo $s > 1 ? 's' : ''; ?>"><span class="visually-hidden"><?php echo $s; ?> star<?php echo $s > 1 ? 's' : ''; ?></span></label>
                                         <?php endfor; ?>
                                     </div>
@@ -447,7 +447,7 @@ require_once __DIR__ . '/layout/header.php';
                                 <input type="text" id="review-title" name="title" maxlength="100" placeholder="e.g. Solid and beautifully finished" value="<?php echo hm_e(hm_old('title', $ownReview['title'] ?? '')); ?>">
                                 <small class="hm-field-error" data-error-for="title"></small>
                                 <label for="review-body">Your review</label>
-                                <textarea id="review-body" name="body" rows="5" maxlength="2000" placeholder="How is the quality, comfort and finish? How was delivery?"><?php echo hm_e(hm_old('body', $ownReview['body'] ?? '')); ?></textarea>
+                                <textarea id="review-body" name="body" rows="5" minlength="10" maxlength="2000" required placeholder="How is the quality, comfort and finish? How was delivery?"><?php echo hm_e(hm_old('body', $ownReview['body'] ?? '')); ?></textarea>
                                 <small class="hm-field-error" data-error-for="body"></small>
                                 <button type="submit" class="lx-btn lx-btn--primary" data-busy="Sending...">Submit review</button>
                             </form>

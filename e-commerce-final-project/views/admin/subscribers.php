@@ -71,8 +71,8 @@ require_once __DIR__ . '/../layout/admin_header.php';
 
 <style>
 .sub-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 4px; }
-.sub-stats .admin-card p { margin: 0; color: var(--brand-muted, #75665E); font-size: 13px; }
-.sub-stats .admin-card strong { display: block; font: 600 30px/1.2 'Playfair Display', Georgia, serif; margin-top: 4px; }
+.sub-stats .admin-card p { margin: 0; color: var(--brand-muted, #666A67); font-size: 13px; }
+.sub-stats .admin-card strong { display: block; font: 600 var(--fs-h3)/1.2 var(--brand-heading); margin-top: 4px; }
 @media (max-width: 640px) { .sub-stats { grid-template-columns: 1fr; } }
 </style>
 

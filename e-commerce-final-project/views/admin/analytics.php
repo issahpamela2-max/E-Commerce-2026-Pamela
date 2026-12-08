@@ -8,7 +8,7 @@ require_admin();
  * Admin analytics: money received (shop orders and custom orders), what sold,
  * delivery vs pickup, payment methods and the custom-order pipeline, for a
  * date range (last 30 days by default). Figures come from ReportController;
- * Chart.js draws them at the bottom. Every chart is a single terracotta series
+ * Chart.js draws them at the bottom. Every chart is a single green series
  * labelled on its axis, and has a "View as table" version.
  */
 
@@ -245,10 +245,10 @@ require_once __DIR__ . '/../layout/admin_header.php';
 .an-stats { grid-template-columns: 1.4fr repeat(4, minmax(0, 1fr)); }
 .an-stats .admin-stat-card small { display: block; margin-top: 6px; font-size: 12.5px; color: var(--brand-grey); }
 .an-stats .admin-stat-card strong { font-size: clamp(20px, 1.7vw, 26px); overflow-wrap: anywhere; }
-.an-hero strong { color: var(--brand-terracotta-deep); }
+.an-hero strong { color: var(--brand-primary-deep); }
 .hm-chart--short { height: 180px; }
 .an-table { margin-top: 12px; }
-.an-table summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--brand-terracotta-deep); }
+.an-table summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--brand-primary-deep); }
 .an-table .admin-table-container { margin-top: 10px; }
 @media (max-width: 1100px) { .an-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .an-hero { grid-column: 1 / -1; } }
 </style>
@@ -259,11 +259,11 @@ require_once __DIR__ . '/../layout/admin_header.php';
     if (typeof Chart === 'undefined') { return; }
 
     /* One brand colour for every series; text and grid stay neutral. */
-    var mark = '#B9573D';
-    var markHover = '#8F3F2D';
-    var ink = '#332B28';
-    var muted = '#75665E';
-    var grid = '#F1E4D8';
+    var mark = '#2E5E4E';
+    var markHover = '#234A3D';
+    var ink = '#262624';
+    var muted = '#666A67';
+    var grid = '#ECEFEC';
 
     Chart.defaults.font.family = "'Inter', 'Segoe UI', sans-serif";
     Chart.defaults.font.size = 12;

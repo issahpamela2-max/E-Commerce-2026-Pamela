@@ -7,23 +7,23 @@
 :root {
     /* Short names used in this file, all taken from the brand tokens in app.css. */
     --ink: var(--brand-charcoal);
-    --terracotta: var(--brand-terracotta);
-    --terracotta-hover: var(--brand-terracotta-deep);
+    --primary: var(--brand-primary);
+    --primary-hover: var(--brand-primary-deep);
     --accent: var(--brand-charcoal);
-    --ivory: var(--brand-ivory);
-    --sand: var(--brand-sand);
+    --mist: var(--brand-mist);
+    --stone: var(--brand-stone);
     --charcoal: var(--brand-charcoal);
     --muted: var(--brand-grey);
-    --line: var(--brand-clay);
-    --surface: var(--brand-ivory);
+    --line: var(--brand-line);
+    --surface: var(--brand-mist);
     --white: var(--brand-white);
     --danger: #A33A2B;
     --success: var(--brand-charcoal);
-    --shadow: 0 10px 30px rgba(51, 43, 40, 0.06);
+    --shadow: 0 10px 30px rgba(38, 38, 36, 0.06);
     --radius: 16px;
     --shell: 1180px;
     --font: var(--brand-sans);
-    --display: var(--brand-serif);
+    --display: var(--brand-heading);
 }
 
 *,
@@ -45,7 +45,7 @@ body {
     font-size: 15px;
     line-height: 1.55;
     color: var(--charcoal);
-    background: var(--ivory);
+    background: var(--mist);
 }
 
 img {
@@ -80,7 +80,7 @@ main.checkout-page {
 .surface-panel {
     padding: 22px;
     background: rgba(255, 255, 255, 0.92);
-    border: 1px solid rgba(51, 43, 40, 0.1);
+    border: 1px solid rgba(38, 38, 36, 0.1);
     border-radius: 6px;
 }
 
@@ -120,8 +120,8 @@ h3 {
 h1 {
     margin: 0 0 10px;
     font-family: var(--display);
-    font-size: clamp(2rem, 3vw + 1rem, 3rem);
-    letter-spacing: -0.03em;
+    font-size: var(--fs-h1);
+    letter-spacing: -0.01em;
 }
 
 .admin-message,
@@ -139,9 +139,9 @@ h1 {
 }
 
 .admin-success {
-    background: #EDE8E4;
+    background: #E8EBE9;
     color: var(--success);
-    border: 1px solid #EDE8E4;
+    border: 1px solid #E8EBE9;
 }
 
 /* =====================================
@@ -187,8 +187,8 @@ form textarea:focus,
 .admin-form select:focus,
 .admin-form textarea:focus {
     outline: none;
-    border-color: var(--terracotta);
-    box-shadow: 0 0 0 3px rgba(185, 87, 61, 0.12);
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(46, 94, 78, 0.12);
 }
 
 form button,
@@ -202,7 +202,7 @@ form button,
     padding: 12px 16px;
     border: 0;
     border-radius: 999px;
-    background: var(--terracotta);
+    background: var(--primary);
     color: #fff;
     font: inherit;
     font-weight: 800;
@@ -213,7 +213,7 @@ form button:hover,
 .admin-btn-primary:hover,
 .payment-btn:hover,
 .checkout-pay-btn:hover {
-    background: var(--terracotta-hover);
+    background: var(--primary-hover);
 }
 
 form button:disabled,
@@ -228,46 +228,8 @@ main form + p {
 }
 
 main form + p a {
-    color: var(--terracotta);
+    color: var(--primary);
     font-weight: 700;
-}
-
-.shop-sidebar {
-    padding: 18px;
-    background: var(--white);
-    border: 1px solid var(--line);
-    border-radius: 18px;
-}
-
-.shop-sidebar h2 {
-    margin: 0 0 12px;
-    font-size: 12px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--muted);
-}
-
-.shop-sidebar h2:not(:first-child) {
-    margin-top: 22px;
-}
-
-.shop-sidebar ul {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.shop-sidebar a {
-    display: block;
-    padding: 8px 10px;
-    border-radius: 10px;
-    color: var(--charcoal);
-    font-weight: 600;
-}
-
-.shop-sidebar a:hover {
-    background: var(--sand);
-    color: var(--terracotta);
 }
 
 /* =====================================
@@ -276,7 +238,7 @@ main form + p a {
 .admin-card {
     padding: 24px;
     background: rgba(255, 255, 255, 0.92);
-    border: 1px solid rgba(51, 43, 40, 0.1);
+    border: 1px solid rgba(38, 38, 36, 0.1);
     border-radius: 6px;
 }
 
@@ -342,7 +304,7 @@ main form + p a {
     height: 64px;
     object-fit: contain;
     border-radius: 10px;
-    background: var(--ivory);
+    background: var(--mist);
 }
 
 .admin-form,
@@ -371,9 +333,9 @@ main form + p a {
    CHECKOUT / PAYMENT
 ===================================== */
 .checkout-warning {
-    background: #FAF7F2;
-    color: #8F3F2D;
-    border: 1px solid #E6A18A;
+    background: #F6F7F5;
+    color: #234A3D;
+    border: 1px solid #9DBDB0;
 }
 
 .checkout-grid {
@@ -404,7 +366,7 @@ main form + p a {
     gap: 12px;
     align-items: center;
     padding: 12px 0;
-    border-bottom: 1px solid rgba(51, 43, 40, 0.1);
+    border-bottom: 1px solid rgba(38, 38, 36, 0.1);
 }
 
 .checkout-line:first-child {
@@ -422,7 +384,7 @@ main form + p a {
 }
 
 .checkout-line-img--empty {
-    background: #F1E4D8;
+    background: #ECEFEC;
 }
 
 .checkout-line-copy {
@@ -499,7 +461,7 @@ main.payment-result {
 }
 
 .payment-success .payment-icon {
-    background: #EDE8E4;
+    background: #E8EBE9;
     color: var(--success);
 }
 
@@ -518,7 +480,7 @@ main.payment-result {
     margin: 18px auto;
     padding: 14px 16px;
     text-align: left;
-    background: var(--ivory);
+    background: var(--mist);
     border-radius: 14px;
 }
 
@@ -557,7 +519,7 @@ main.payment-result {
 @media (max-width: 980px) {
 
     .checkout-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 
 }
@@ -570,7 +532,7 @@ main.payment-result {
 }
 
 .admin-actions-links a {
-    color: var(--terracotta);
+    color: var(--primary);
     font-size: 13px;
     font-weight: 700;
     text-decoration: underline;
@@ -616,7 +578,7 @@ main.payment-result {
 .admin-content .admin-page-header h1 {
     margin: 0 0 4px;
     font-family: var(--display);
-    font-size: 1.8rem;
+    font-size: var(--fs-h2);
     color: var(--ink);
 }
 
@@ -650,7 +612,7 @@ main.payment-result {
 
 .admin-stat-card strong {
     color: var(--ink);
-    font-size: 1.8rem;
+    font-size: var(--fs-h2);
 }
 
 .admin-content .admin-card {
@@ -669,7 +631,7 @@ main.payment-result {
     margin: 0 0 6px;
     padding: 10px 12px;
     border: 0;
-    background: var(--ivory);
+    background: var(--mist);
     box-shadow: none;
 }
 
@@ -768,8 +730,8 @@ main.payment-result {
 
 .admin-content .admin-catalog-filters input:focus,
 .admin-content .admin-catalog-filters select:focus {
-    outline: 2px solid rgba(185, 87, 61, 0.2);
-    border-color: var(--terracotta);
+    outline: 2px solid rgba(46, 94, 78, 0.2);
+    border-color: var(--primary);
 }
 
 .admin-catalog-filter-actions {
@@ -800,14 +762,14 @@ main.payment-result {
 }
 
 .admin-content .admin-catalog-filter-actions .admin-btn-primary {
-    background: var(--terracotta);
+    background: var(--primary);
     color: #fff;
-    border-color: var(--terracotta);
+    border-color: var(--primary);
 }
 
 .admin-content .admin-catalog-filter-actions .admin-btn-primary:hover {
-    background: var(--terracotta-hover);
-    border-color: var(--terracotta-hover);
+    background: var(--primary-hover);
+    border-color: var(--primary-hover);
 }
 
 .admin-content .admin-catalog-filter-actions .admin-btn-secondary {
@@ -842,12 +804,12 @@ main.payment-result {
 }
 
 .admin-content .admin-btn-primary {
-    background: var(--terracotta);
+    background: var(--primary);
     color: #fff;
 }
 
 .admin-content .admin-btn-primary:hover {
-    background: var(--terracotta-hover);
+    background: var(--primary-hover);
 }
 
 .admin-content .admin-btn-secondary {
@@ -857,7 +819,7 @@ main.payment-result {
 }
 
 .admin-content .admin-table th {
-    background: var(--sand);
+    background: var(--stone);
     color: var(--muted);
 }
 
@@ -894,13 +856,13 @@ main.payment-result {
 }
 
 .admin-status-paid {
-    background: #EDE8E4;
+    background: #E8EBE9;
     color: var(--success);
 }
 
 .admin-status-pending {
-    background: #FAF7F2;
-    color: #8F3F2D;
+    background: #F6F7F5;
+    color: #234A3D;
 }
 
 .admin-status-failed {
@@ -924,7 +886,7 @@ main.payment-result {
     grid-template-columns: 140px minmax(0, 1fr);
     gap: 10px;
     padding: 10px 0;
-    border-bottom: 1px solid rgba(51, 43, 40, 0.1);
+    border-bottom: 1px solid rgba(38, 38, 36, 0.1);
 }
 
 .admin-dl > div:last-child {
@@ -947,7 +909,7 @@ main.payment-result {
 }
 
 .admin-card-header a {
-    color: var(--terracotta);
+    color: var(--primary);
     font-size: 13px;
     font-weight: 700;
     text-decoration: underline;
@@ -1160,25 +1122,6 @@ main.payment-result {
     }
 }
 
-#quiz-progress-fill {
-    width: 14%;
-    height: 100%;
-    border-radius: inherit;
-    background: var(--terracotta);
-    transition: width .3s ease;
-}
-
-@keyframes hgReveal {
-    from {
-        opacity: 0;
-        transform: translateY(5px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
 /* ==========================================
    TABLET
 ========================================== */
@@ -1189,13 +1132,13 @@ main.payment-result {
 
 /* ---------- Header and page tokens ---------- */
 :root {
-    --hm-cream: #FAF7F2;
-    --hm-paper: #FAF7F2;
-    --hm-sand: #F1E4D8;
-    --hm-ink: #332B28;
-    --hm-muted: #75665E;
-    --hm-soft-line: rgba(51, 43, 40, 0.18);
-    --hm-heading: var(--brand-serif);
+    --hm-canvas: #F6F7F5;
+    --hm-paper: #F6F7F5;
+    --hm-sand: #ECEFEC;
+    --hm-ink: #262624;
+    --hm-muted: #666A67;
+    --hm-soft-line: rgba(38, 38, 36, 0.18);
+    --hm-heading: var(--brand-heading);
     --hm-body: var(--brand-sans);
 }
 
@@ -1203,7 +1146,7 @@ main.payment-result {
 .hm-header {
     position: relative;
     z-index: 20;
-    background: var(--hm-cream);
+    background: var(--hm-canvas);
     border-bottom: 1px solid var(--hm-soft-line);
     font-family: var(--hm-body);
 }
@@ -1214,7 +1157,7 @@ main.payment-result {
     left: 0;
     right: 0;
     bottom: 3px;
-    color: var(--hm-cream);
+    color: var(--hm-canvas);
     font: 600 11px/1 var(--hm-body);
     text-align: center;
 }

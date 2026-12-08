@@ -5,82 +5,99 @@
    buttons, forms, account pages, status badges, charts and notifications.
    ============================================================ */
 
-/* ---------- Brand palette: White & Terracotta ----------
-   The one place the site's colours and fonts are set. Every other stylesheet
-   (base.css, storefront.css and admin.css) reads these through
-   its own token names, mapped below.
-   Terracotta on ivory is just under 4.5:1, so small text links use the
-   deeper --brand-terracotta-deep; white text on terracotta is fine (4.7:1).
-   Accent clay is decorative only: never put white text on it. */
+/* ---------- Brand palette and type ----------
+   The one place the site's colours, fonts and heading sizes are set. Every other
+   stylesheet (base.css, storefront.css and admin.css) reads these through its
+   own token names, mapped below.
+   Colours come from the logo: charcoal for text, the footer and the admin frame,
+   forest green for buttons and links, on neutral off-white backgrounds.
+   White text on the green is 7.4:1 and the deeper green on white is 9.6:1,
+   so both pass for small text. The pale accent is decorative only.
+   Fonts: Montserrat (the logo's family) for headings, Inter for everything else.
+   Headings use only the six sizes below, so every page shares one scale. */
 :root {
-    --brand-terracotta: #B9573D;
-    --brand-terracotta-deep: #8F3F2D;
+    --brand-primary: #2E5E4E;
+    --brand-primary-deep: #234A3D;
     --brand-white: #FFFFFF;
-    --brand-ivory: #FAF7F2;
-    --brand-sand: #F1E4D8;
-    --brand-clay: #E6C6B4;
-    --brand-charcoal: #332B28;
-    --brand-grey: #75665E;
-    --brand-accent: #E6A18A;
-    --brand-serif: "Playfair Display", Georgia, serif;
+    --brand-mist: #F6F7F5;
+    --brand-stone: #ECEFEC;
+    --brand-line: #D6DCD7;
+    --brand-charcoal: #262624;
+    --brand-grey: #666A67;
+    --brand-accent: #9DBDB0;
+    --brand-heading: "Montserrat", "Segoe UI", system-ui, sans-serif;
     --brand-sans: "Inter", "Segoe UI", system-ui, sans-serif;
-    --brand-logo: "Montserrat", "Segoe UI", system-ui, sans-serif; /* the logo lettering only */
+    --brand-logo: "Montserrat", "Segoe UI", system-ui, sans-serif; /* the logo lettering */
+
+    --fs-display: clamp(32px, 4.4vw, 52px); /* the homepage hero */
+    --fs-h1: clamp(28px, 3.2vw, 40px);      /* page titles */
+    --fs-h2: clamp(23px, 2.4vw, 30px);      /* section headings */
+    --fs-h3: 22px;                          /* panels and cards */
+    --fs-h4: 19px;
+    --fs-h5: 17px;
+}
+
+/* Headings everywhere: one font, one weight, slightly tightened. */
+h1, h2, h3, h4 {
+    font-family: var(--brand-heading);
+    font-weight: 600;
+    letter-spacing: -0.01em;
 }
 
 /* html:root beats the plain :root blocks in base.css whatever order the files
    load in. */
 html:root {
     /* css/app.css */
-    --app-cream: var(--brand-ivory);
+    --app-canvas: var(--brand-mist);
     --app-paper: var(--brand-white);
-    --app-sand: var(--brand-sand);
-    --app-line: var(--brand-clay);
+    --app-stone: var(--brand-stone);
+    --app-line: var(--brand-line);
     --app-ink: var(--brand-charcoal);
-    --app-brown: var(--brand-terracotta);
-    --app-terracotta: var(--brand-terracotta-deep);
-    --app-clay: var(--brand-terracotta);
+    --app-brown: var(--brand-primary);
+    --app-primary: var(--brand-primary-deep);
+    --app-primary-soft: var(--brand-primary);
     --app-muted: var(--brand-grey);
-    --app-accent: var(--brand-terracotta);
+    --app-accent: var(--brand-primary);
     --app-danger: #A33A2B;
-    --app-heading: var(--brand-serif);
+    --app-heading: var(--brand-heading);
     --app-body: var(--brand-sans);
     --app-radius: 16px;
 
     /* css/base.css (general tokens) */
     --ink: var(--brand-charcoal);
-    --accent: var(--brand-terracotta);
+    --accent: var(--brand-primary);
     --success: var(--brand-charcoal);
-    --terracotta: var(--brand-terracotta);
-    --terracotta-hover: var(--brand-terracotta-deep);
-    --ivory: var(--brand-ivory);
-    --sand: var(--brand-sand);
+    --primary: var(--brand-primary);
+    --primary-hover: var(--brand-primary-deep);
+    --mist: var(--brand-mist);
+    --stone: var(--brand-stone);
     --charcoal: var(--brand-charcoal);
     --muted: var(--brand-grey);
-    --line: var(--brand-clay);
+    --line: var(--brand-line);
     --surface: var(--brand-white);
-    --shadow: 0 10px 30px rgba(51, 43, 40, 0.06);
+    --shadow: 0 10px 30px rgba(38, 38, 36, 0.06);
     --font: var(--brand-sans);
-    --display: var(--brand-serif);
+    --display: var(--brand-heading);
 
     /* css/base.css (header tokens) */
-    --hm-cream: var(--brand-ivory);
+    --hm-canvas: var(--brand-mist);
     --hm-paper: var(--brand-white);
-    --hm-sand: var(--brand-sand);
+    --hm-sand: var(--brand-stone);
     --hm-ink: var(--brand-charcoal);
     --hm-muted: var(--brand-grey);
-    --hm-line: rgba(51, 43, 40, 0.4);
-    --hm-soft-line: var(--brand-clay);
-    --hm-thumb-line: var(--brand-sand);
-    --hm-heading: var(--brand-serif);
+    --hm-line: rgba(38, 38, 36, 0.4);
+    --hm-soft-line: var(--brand-line);
+    --hm-thumb-line: var(--brand-stone);
+    --hm-heading: var(--brand-heading);
     --hm-body: var(--brand-sans);
 
     /* css/base.css (home page tokens) */
-    --hm-cream: var(--brand-ivory);
+    --hm-canvas: var(--brand-mist);
     --hm-paper: var(--brand-white);
     --hm-brown: var(--brand-charcoal);
     --hm-muted: var(--brand-grey);
-    --hm-rust: var(--brand-terracotta);
-    --hm-border: var(--brand-clay);
+    --hm-primary: var(--brand-primary);
+    --hm-border: var(--brand-line);
 }
 
 /* ---------- Accessibility ---------- */
@@ -96,7 +113,7 @@ html:root {
     padding: 10px 16px;
     border-radius: 999px;
     background: var(--app-brown);
-    color: var(--app-cream);
+    color: var(--app-canvas);
     font: 600 14px var(--app-body);
     text-decoration: none;
 }
@@ -115,7 +132,7 @@ html:root {
 }
 
 :focus-visible {
-    outline: 2px solid var(--app-clay);
+    outline: 2px solid var(--app-primary-soft);
     outline-offset: 2px;
 }
 
@@ -161,8 +178,8 @@ main.hm-info {
 }
 
 .hm-button:hover {
-    background: var(--brand-terracotta-deep);
-    border-color: var(--brand-terracotta-deep);
+    background: var(--brand-primary-deep);
+    border-color: var(--brand-primary-deep);
     color: var(--brand-white);
 }
 
@@ -173,7 +190,7 @@ main.hm-info {
 
 .hm-button--outline {
     background: transparent;
-    color: var(--app-terracotta);
+    color: var(--app-primary);
 }
 
 .hm-button--outline:hover {
@@ -187,8 +204,8 @@ main.hm-info {
 }
 
 .hm-button--danger:hover {
-    border-color: #862E22;
-    background: #862E22;
+    border-color: #1B3A30;
+    background: #1B3A30;
 }
 
 .hm-button--small {
@@ -202,14 +219,14 @@ main.hm-info {
 }
 
 .hm-link {
-    color: var(--app-terracotta);
+    color: var(--app-primary);
     font-weight: 600;
     text-decoration: underline;
     text-underline-offset: 3px;
 }
 
 .hm-link:hover {
-    color: var(--app-terracotta);
+    color: var(--app-primary);
 }
 
 /* ---------- Sign out (a small form that looks like a link) ---------- */
@@ -238,7 +255,7 @@ form.hm-signout-form button {
 }
 
 .hm-signout-form .hm-text-link {
-    color: var(--app-terracotta);
+    color: var(--app-primary);
     font: 500 16px var(--app-body);
 }
 
@@ -248,7 +265,7 @@ form.hm-signout-form button {
     align-items: center;
     gap: 6px;
     margin: 0 0 18px;
-    color: var(--app-terracotta);
+    color: var(--app-primary);
     font: 600 15px var(--app-body);
     text-decoration: none;
 }
@@ -263,7 +280,7 @@ form.hm-signout-form button {
 }
 
 .hm-back:hover {
-    color: var(--app-terracotta);
+    color: var(--app-primary);
     text-decoration: underline;
     text-underline-offset: 3px;
 }
@@ -288,7 +305,7 @@ form.hm-signout-form button {
 }
 
 .hm-page-nav-links a {
-    color: var(--app-terracotta);
+    color: var(--app-primary);
     font: 600 15px var(--app-body);
 }
 
@@ -327,8 +344,8 @@ form .hm-password-toggle {
 
 .hm-password-toggle:hover,
 form .hm-password-toggle:hover {
-    background: var(--app-sand);
-    color: var(--app-terracotta);
+    background: var(--app-stone);
+    color: var(--app-primary);
 }
 
 /* ---------- Notices: corner cards made by hmNotify() in js/app.js ---------- */
@@ -348,13 +365,13 @@ form .hm-password-toggle:hover {
     align-items: start;
     gap: 12px;
     padding: 14px 14px 14px 16px;
-    border: 1px solid var(--brand-sand);
-    border-left: 4px solid var(--brand-terracotta);
+    border: 1px solid var(--brand-stone);
+    border-left: 4px solid var(--brand-primary);
     border-radius: 12px;
     background: var(--brand-white);
     color: var(--brand-charcoal);
     font: 500 14.5px/1.45 var(--brand-sans);
-    box-shadow: 0 14px 34px rgba(51, 43, 40, 0.14);
+    box-shadow: 0 14px 34px rgba(38, 38, 36, 0.14);
     animation: hm-toast-in 0.2s ease-out;
 }
 
@@ -373,12 +390,12 @@ form .hm-password-toggle:hover {
     width: 30px;
     height: 30px;
     border-radius: 50%;
-    background: var(--brand-sand);
-    color: var(--brand-terracotta-deep);
+    background: var(--brand-stone);
+    color: var(--brand-primary-deep);
 }
 
-.hm-toast--error .hm-toast-icon { background: #FBEDE8; color: #A33A2B; }
-.hm-toast--info .hm-toast-icon { background: var(--brand-ivory); color: var(--brand-grey); }
+.hm-toast--error .hm-toast-icon { background: #FBEAEA; color: #A33A2B; }
+.hm-toast--info .hm-toast-icon { background: var(--brand-mist); color: var(--brand-grey); }
 
 .hm-toast-icon svg {
     width: 17px;
@@ -407,7 +424,7 @@ form .hm-password-toggle:hover {
     cursor: pointer;
 }
 
-.hm-toast-close:hover { background: var(--brand-ivory); color: var(--brand-charcoal); }
+.hm-toast-close:hover { background: var(--brand-mist); color: var(--brand-charcoal); }
 
 @keyframes hm-toast-in {
     from { opacity: 0; transform: translateY(-8px); }
@@ -419,23 +436,23 @@ form .hm-password-toggle:hover {
     width: min(440px, calc(100vw - 32px));
     padding: 28px 28px 24px;
     border: 0;
-    border-top: 4px solid var(--brand-terracotta);
+    border-top: 4px solid var(--brand-primary);
     border-radius: 16px;
     background: var(--brand-white);
     color: var(--brand-charcoal);
     font-family: var(--brand-sans);
-    box-shadow: 0 24px 60px rgba(51, 43, 40, 0.25);
+    box-shadow: 0 24px 60px rgba(38, 38, 36, 0.25);
 }
 
 .hm-dialog::backdrop {
-    background: rgba(51, 43, 40, 0.45);
+    background: rgba(38, 38, 36, 0.45);
 }
 
 .hm-dialog--warning { border-top-color: #A33A2B; }
 
 .hm-dialog .hm-dialog-title {
     margin: 0 0 8px;
-    font: 600 23px/1.25 var(--brand-serif);
+    font: 600 var(--fs-h4)/1.25 var(--brand-heading);
     color: var(--brand-charcoal);
 }
 
@@ -495,7 +512,6 @@ form.hm-form div.hm-field {
 }
 
 .hm-form label,
-.hm-form .hm-label,
 form.hm-form label {
     margin: 0;
     color: var(--app-ink);
@@ -526,8 +542,8 @@ form.hm-form input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"
 .hm-form input:focus,
 .hm-form select:focus,
 .hm-form textarea:focus {
-    border-color: var(--app-clay);
-    outline: 2px solid rgba(185, 87, 61, 0.25);
+    border-color: var(--app-primary-soft);
+    outline: 2px solid rgba(46, 94, 78, 0.25);
     outline-offset: 0;
 }
 
@@ -535,21 +551,20 @@ form.hm-form input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"
     border-color: var(--app-danger) !important;
 }
 
-.hm-form .hm-fixed-value {
-    display: flex;
-    align-items: center;
-    min-height: 48px;
-    padding: 11px 14px;
-    border: 1px dashed var(--app-line);
-    border-radius: 12px;
-    background: var(--app-sand);
-    color: var(--app-ink);
-}
-
 .hm-field-error {
     min-height: 0;
     color: var(--app-danger);
     font: 500 13.5px/1.4 var(--app-body);
+}
+
+/* Fields marked wrong by js/validate.js on any form, and the message it adds under them. */
+input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] {
+    border-color: var(--app-danger) !important;
+}
+
+.hm-field-error[data-made-by-check] {
+    display: block;
+    margin-top: 6px;
 }
 
 .hm-field-error:empty {
@@ -566,7 +581,7 @@ form.hm-form input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"
     padding: 12px 14px;
     border: 1px solid rgba(163, 58, 43, 0.35);
     border-radius: 12px;
-    background: #FBEDE8;
+    background: #FBEAEA;
     color: var(--app-danger);
     font: 500 14.5px/1.4 var(--app-body);
 }
@@ -628,7 +643,7 @@ form.hm-form input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"
     display: flex;
     justify-content: center;
     padding: 48px 20px 72px;
-    background: var(--app-cream);
+    background: var(--app-canvas);
     font-family: var(--app-body);
 }
 
@@ -647,7 +662,7 @@ form.hm-form input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"
 .hm-auth-card h1 {
     margin: 0 0 6px;
     color: var(--app-ink);
-    font: 700 32px/1.15 var(--app-heading);
+    font: 600 var(--fs-h3)/1.15 var(--brand-heading);
 }
 
 .hm-auth-lead {
@@ -692,7 +707,7 @@ main.hm-account {
 .hm-account-head h1 {
     margin: 0;
     color: var(--app-ink);
-    font: 700 34px/1.15 var(--app-heading);
+    font: 600 var(--fs-h2)/1.15 var(--brand-heading);
 }
 
 .hm-account-head p {
@@ -728,7 +743,7 @@ main.hm-account {
 .hm-panel h2 {
     margin: 0 0 14px;
     color: var(--app-ink);
-    font: 700 21px/1.25 var(--app-heading);
+    font: 600 var(--fs-h4)/1.25 var(--brand-heading);
 }
 
 .hm-panel-head {
@@ -831,8 +846,8 @@ main.hm-account {
     display: inline-block;
     padding: 4px 11px;
     border-radius: 999px;
-    background: var(--app-sand);
-    color: var(--app-terracotta);
+    background: var(--app-stone);
+    color: var(--app-primary);
     font: 600 12px/1.3 var(--app-body);
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -840,8 +855,8 @@ main.hm-account {
 }
 
 .hm-status--good {
-    background: #EDE8E4;
-    color: #332B28;
+    background: #E8EBE9;
+    color: #262624;
 }
 
 .hm-status--bad {
@@ -850,8 +865,8 @@ main.hm-account {
 }
 
 .hm-status--wait {
-    background: var(--brand-sand);
-    color: var(--brand-terracotta-deep);
+    background: var(--brand-stone);
+    color: var(--brand-primary-deep);
 }
 
 .hm-order-items {
@@ -871,7 +886,7 @@ main.hm-account {
     height: 64px;
     border-radius: 10px;
     object-fit: cover;
-    background: var(--app-sand);
+    background: var(--app-stone);
 }
 
 .hm-order-item small {
@@ -910,14 +925,14 @@ main.hm-account {
 .hm-steps li {
     padding: 6px 14px;
     border-radius: 999px;
-    background: var(--app-sand);
+    background: var(--app-stone);
     color: var(--app-muted);
     font: 600 13px var(--app-body);
 }
 
 .hm-steps li.is-done {
     background: var(--app-brown);
-    color: var(--app-cream);
+    color: var(--app-canvas);
 }
 
 /* ---------- Information pages (About, FAQ, Delivery, Privacy, Terms) ---------- */
@@ -932,7 +947,7 @@ main.hm-info {
 
 .hm-info h1 {
     margin: 0 0 10px;
-    font: 700 40px/1.15 var(--app-heading);
+    font: 600 var(--fs-h2)/1.15 var(--brand-heading);
 }
 
 .hm-info .hm-info-lead {
@@ -943,7 +958,7 @@ main.hm-info {
 
 .hm-info h2 {
     margin: 34px 0 10px;
-    font: 700 24px/1.25 var(--app-heading);
+    font: 600 var(--fs-h4)/1.25 var(--brand-heading);
 }
 
 .hm-info h3 {
@@ -961,7 +976,7 @@ main.hm-info {
 }
 
 .hm-info a {
-    color: var(--app-terracotta);
+    color: var(--app-primary);
 }
 
 .hm-info .hm-updated {
@@ -987,7 +1002,7 @@ main.hm-info {
 .hm-faq summary::after {
     content: "+";
     float: right;
-    color: var(--app-terracotta);
+    color: var(--app-primary);
     font-size: 22px;
     line-height: 1;
 }
@@ -1010,7 +1025,7 @@ main.hm-info {
 /* ---------- Error page ---------- */
 .hm-error-body {
     margin: 0;
-    background: var(--app-cream);
+    background: var(--app-canvas);
     font-family: var(--app-body);
 }
 
@@ -1029,21 +1044,21 @@ main.hm-info {
 
 .hm-error-logo {
     margin-bottom: 26px;
-    color: var(--app-terracotta);
-    font: 700 30px var(--app-heading);
+    color: var(--app-primary);
+    font: 600 var(--fs-h3) var(--brand-heading);
     text-decoration: none;
 }
 
 .hm-error-code {
     margin: 0;
-    color: var(--app-clay);
+    color: var(--app-primary-soft);
     font: 700 15px var(--app-body);
     letter-spacing: 0.2em;
 }
 
 .hm-error-page h1 {
     margin: 0;
-    font: 700 36px/1.2 var(--app-heading);
+    font: 600 var(--fs-h2)/1.2 var(--brand-heading);
 }
 
 .hm-error-page p {
@@ -1133,7 +1148,7 @@ main.hm-info {
 /* ---------- Admin: sizes with price and stock ---------- */
 .product-size-table {
     display: grid !important;
-    grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr));
     gap: 8px;
     margin-top: 10px;
 }
@@ -1151,7 +1166,7 @@ main.hm-info {
 }
 
 .product-size-row.is-on {
-    border-color: var(--app-clay);
+    border-color: var(--app-primary-soft);
     background: var(--app-paper);
 }
 
@@ -1192,14 +1207,6 @@ form .product-size-extra {
 form .product-size-extra input {
     min-height: 34px;
     padding: 5px 8px;
-}
-
-#quiz-progress-fill {
-    width: 14%;
-    height: 100%;
-    border-radius: inherit;
-    background: var(--app-clay);
-    transition: width 0.25s ease;
 }
 
 /* ---------- Analytics (admin) ---------- */
@@ -1275,11 +1282,11 @@ form .product-size-extra input {
 }
 
 .hm-info a.hm-back {
-    color: var(--app-terracotta);
+    color: var(--app-primary);
 }
 
 .hm-info a.hm-button {
-    color: var(--app-cream);
+    color: var(--app-canvas);
     text-decoration: none;
 }
 
@@ -1311,7 +1318,7 @@ form .product-size-extra input {
 }
 
 .hm-nav-trigger:focus-visible {
-    outline: 2px solid var(--app-clay);
+    outline: 2px solid var(--app-primary-soft);
     outline-offset: 3px;
 }
 
@@ -1344,7 +1351,7 @@ form .product-size-extra input {
    Brand colour instead of the browser's blue, and never stretched: base.css
    makes every input inside a form full width, which squashed their labels. */
 html {
-    accent-color: var(--brand-terracotta);
+    accent-color: var(--brand-primary);
 }
 
 form input[type="checkbox"],
@@ -1354,5 +1361,10 @@ form input[type="radio"] {
     margin: 0;
     padding: 0;
     flex: none;
-    accent-color: var(--brand-terracotta);
+    accent-color: var(--brand-primary);
+}
+
+/* Long email addresses and phone links wrap instead of pushing the page wider than a phone screen. */
+a[href^="mailto:"], a[href^="tel:"] {
+    overflow-wrap: break-word;
 }

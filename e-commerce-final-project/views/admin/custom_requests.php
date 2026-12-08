@@ -74,9 +74,9 @@ require_once __DIR__ . '/../layout/admin_header.php';
 
 <style>
 .cr-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
-.cr-filters a { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--brand-clay); background: var(--brand-white); color: var(--brand-charcoal); font-size: 13.5px; font-weight: 500; text-decoration: none; }
-.cr-filters a span { min-width: 20px; padding: 1px 7px; border-radius: 999px; background: var(--brand-sand); font-size: 12px; text-align: center; }
-.cr-filters a.is-active { background: var(--brand-terracotta); border-color: var(--brand-terracotta); color: var(--brand-white); }
+.cr-filters a { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--brand-line); background: var(--brand-white); color: var(--brand-charcoal); font-size: 13.5px; font-weight: 500; text-decoration: none; }
+.cr-filters a span { min-width: 20px; padding: 1px 7px; border-radius: 999px; background: var(--brand-stone); font-size: 12px; text-align: center; }
+.cr-filters a.is-active { background: var(--brand-primary); border-color: var(--brand-primary); color: var(--brand-white); }
 .cr-filters a.is-active span { background: rgba(255, 255, 255, .25); }
 </style>
 

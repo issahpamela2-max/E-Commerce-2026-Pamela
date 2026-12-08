@@ -38,7 +38,7 @@ require_once __DIR__ . '/../layout/header.php';
             </a>
             <a class="cu-way" href="mailto:<?php echo e(HM_CONTACT_EMAIL); ?>">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/></svg>
-                <span><strong>Email</strong><small><?php echo e(HM_CONTACT_EMAIL); ?></small></span>
+                <span><strong>Email</strong><small><?php echo hm_email_html(); ?></small></span>
             </a>
             <div class="cu-visit">
                 <h2><?php echo e(hm_t('contact_visit_heading')); ?></h2>
@@ -87,7 +87,7 @@ require_once __DIR__ . '/../layout/header.php';
 
                 <div class="hm-field">
                     <label for="message">Message</label>
-                    <textarea id="message" name="message" maxlength="2000" rows="6" required placeholder="Tell us what you're looking for. For an order, include your order number (e.g. HM-000123)."><?php echo e(hm_old('message')); ?></textarea>
+                    <textarea id="message" name="message" minlength="10" maxlength="2000" rows="6" required placeholder="Tell us what you're looking for. For an order, include your order number (e.g. HM-000123)."><?php echo e(hm_old('message')); ?></textarea>
                     <span class="hm-field-error" data-error-for="message"></span>
                 </div>
 

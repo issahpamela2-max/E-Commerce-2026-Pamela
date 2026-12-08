@@ -56,7 +56,7 @@ require_once __DIR__ . '/../layout/admin_header.php';
 
         <div class="form-group" data-swatch-field>
             <label for="swatch_hex">Swatch colour</label>
-            <input type="color" id="swatch_hex" name="swatch_hex" value="<?php echo e($editing['swatch_hex'] ?? '#75665E'); ?>">
+            <input type="color" id="swatch_hex" name="swatch_hex" value="<?php echo e($editing['swatch_hex'] ?? '#666A67'); ?>">
         </div>
 
         <div class="form-group">

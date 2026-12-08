@@ -66,5 +66,4 @@ require_once __DIR__ . '/layout/header.php';
     </div>
 </main>
 
-<script src="<?php echo BASE_URL; ?>js/validate.js?v=20261122"></script>
 <?php require_once __DIR__ . '/layout/footer.php'; ?>

@@ -50,7 +50,7 @@ require_once __DIR__ . '/../layout/header.php';
                     <?php if (HM_CONTACT_HOURS !== ''): ?><div><dt>Opening hours</dt><dd><?php echo e(HM_CONTACT_HOURS); ?></dd></div><?php endif; ?>
                     <div><dt>Phone</dt><dd><a href="<?php echo e(hm_phone_href()); ?>"><?php echo e(HM_CONTACT_PHONE); ?></a></dd></div>
                     <?php if (hm_has_whatsapp()): ?><div><dt>WhatsApp</dt><dd><a href="<?php echo e(hm_whatsapp_url()); ?>" target="_blank" rel="noopener">Send us a message</a></dd></div><?php endif; ?>
-                    <div><dt>Email</dt><dd><a href="mailto:<?php echo e(HM_CONTACT_EMAIL); ?>"><?php echo e(HM_CONTACT_EMAIL); ?></a></dd></div>
+                    <div><dt>Email</dt><dd><a href="mailto:<?php echo e(HM_CONTACT_EMAIL); ?>"><?php echo hm_email_html(); ?></a></dd></div>
                     <div><dt>Map</dt><dd><a href="<?php echo e(hm_directions_url()); ?>" target="_blank" rel="noopener">Get directions</a></dd></div>
                 </dl>
                 <?php echo hm_map_block('ab-map'); ?>

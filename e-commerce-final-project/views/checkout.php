@@ -139,7 +139,7 @@ require_once __DIR__ . '/layout/header.php';
 
                 <div class="checkout-field" data-delivery-only>
                     <label for="delivery_area_id">Delivery area</label>
-                    <select id="delivery_area_id" name="delivery_area_id" data-area <?php echo $fulfilment === 'delivery' ? 'required' : ''; ?>>
+                    <select id="delivery_area_id" name="delivery_area_id" data-required-message="Choose your delivery area." data-area <?php echo $fulfilment === 'delivery' ? 'required' : ''; ?>>
                         <option value="">Choose your area</option>
                         <?php foreach ($areasByRegion as $region => $areas): ?>
                             <optgroup label="<?php echo e($region); ?>">
@@ -211,6 +211,7 @@ require_once __DIR__ . '/layout/header.php';
                         autocomplete="street-address"
                         maxlength="255"
                         data-address
+                        data-required-message="Enter your delivery address."
                         <?php echo $fulfilment === 'delivery' ? 'required' : ''; ?>
                     ><?php echo e(hm_old('delivery_address')); ?></textarea>
                     <small>Include a landmark so the driver can find you.</small>

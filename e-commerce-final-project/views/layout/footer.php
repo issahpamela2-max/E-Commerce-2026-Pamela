@@ -78,7 +78,7 @@ $ordersUrl = BASE_URL . (is_customer() ? 'views/account/orders.php' : 'views/log
                 <span class="lx-foot-item"><?php echo e(HM_STUDIO_LOCATION); ?></span>
                 <a href="<?php echo e(hm_phone_href()); ?>"><?php echo e(HM_CONTACT_PHONE); ?></a>
                 <?php if (hm_has_whatsapp()): ?><a href="<?php echo e(hm_whatsapp_url()); ?>" target="_blank" rel="noopener">WhatsApp us</a><?php endif; ?>
-                <a href="mailto:<?php echo e(HM_CONTACT_EMAIL); ?>"><?php echo e(HM_CONTACT_EMAIL); ?></a>
+                <a href="mailto:<?php echo e(HM_CONTACT_EMAIL); ?>"><?php echo hm_email_html(); ?></a>
                 <span class="lx-foot-item lx-foot-hours"><?php echo e(HM_CONTACT_HOURS); ?></span>
             </div>
         </div>

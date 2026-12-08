@@ -129,7 +129,7 @@ require_once __DIR__ . '/layout/header.php';
                 <div class="hm-form-row">
                     <div class="hm-field">
                         <label for="furniture_type">What would you like made? *</label>
-                        <select id="furniture_type" name="furniture_type" required>
+                        <select id="furniture_type" name="furniture_type" required data-required-message="Choose the kind of piece you would like.">
                             <option value="">Choose a piece</option>
                             <?php foreach (HM_CUSTOM_TYPES as $type): ?>
                                 <option <?php echo hm_old('furniture_type') === $type ? 'selected' : ''; ?>><?php echo e($type); ?></option>
@@ -150,7 +150,7 @@ require_once __DIR__ . '/layout/header.php';
 
                 <div class="hm-field">
                     <label for="description">Describe your idea *</label>
-                    <textarea id="description" name="description" rows="5" maxlength="3000" required
+                    <textarea id="description" name="description" rows="5" minlength="20" maxlength="3000" required data-required-message="Tell us a little more about the piece (at least 20 characters)."
                               placeholder="Style, features, how you'll use it, anything that matters to you"><?php echo e(hm_old('description', $startDescription)); ?></textarea>
                     <span class="hm-field-error" data-error-for="description"></span>
                 </div>
@@ -203,7 +203,7 @@ require_once __DIR__ . '/layout/header.php';
 
                 <div class="hm-field">
                     <label for="photos">Photos (optional, up to <?php echo HM_CUSTOM_MAX_PHOTOS; ?>)</label>
-                    <input type="file" id="photos" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple data-photo-input>
+                    <input type="file" id="photos" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple data-max-files="<?php echo HM_CUSTOM_MAX_PHOTOS; ?>" data-photo-input>
                     <span class="hm-hint">Inspiration pictures, a sketch, or the space it will go in. JPEG, PNG or WebP, up to 5 MB each. Only you and our team can see them.</span>
                     <span class="hm-field-error" data-error-for="photos"></span>
                     <div class="cr-previews" data-photo-previews></div>

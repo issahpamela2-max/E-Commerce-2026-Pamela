@@ -65,7 +65,7 @@ require_once __DIR__ . '/../layout/header.php';
 
                     <div class="hm-field">
                         <label for="region">Region</label>
-                        <select id="region" name="region" required autocomplete="address-level1">
+                        <select id="region" name="region" required autocomplete="address-level1" data-required-message="Choose your region.">
                             <option value="">Choose your region</option>
                             <?php $currentRegion = hm_old('region', $customer['customer_region'] ?? ''); ?>
                             <?php foreach (HM_GHANA_REGIONS as $regionName): ?>

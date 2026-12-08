@@ -34,28 +34,28 @@ $backUrl = is_admin()
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex">
     <title><?php echo e(($isPaid ? 'Receipt ' : 'Invoice ') . hm_order_number($order) . ' | ' . HM_SITE_NAME); ?></title>
-    <link rel="icon" href="<?php echo BASE_URL; ?>images/favicon.svg?v=2" type="image/svg+xml">
+    <link rel="icon" href="<?php echo BASE_URL; ?>images/favicon.svg?v=3" type="image/svg+xml">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@800&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;800&display=swap" rel="stylesheet">
     <style>
-        :root { --terracotta: #B9573D; --ink: #332B28; --muted: #75665E; --line: #E6C6B4; --cream: #FAF7F2; }
+        :root { --primary: #2E5E4E; --ink: #262624; --muted: #666A67; --line: #D6DCD7; --canvas: #F6F7F5; }
         * { box-sizing: border-box; }
-        body { margin: 0; background: var(--cream); color: var(--ink); font: 14px/1.55 Inter, system-ui, sans-serif; }
+        body { margin: 0; background: var(--canvas); color: var(--ink); font: 14px/1.55 Inter, system-ui, sans-serif; }
         .iv-tools { display: flex; justify-content: space-between; align-items: center; max-width: 820px; margin: 24px auto 0; padding: 0 20px; }
         .iv-tools a { color: var(--ink); }
-        .iv-tools button { border: 0; border-radius: 8px; background: var(--terracotta); color: #fff; font: 600 14px Inter, sans-serif; padding: 11px 20px; cursor: pointer; }
-        .iv-tools button:hover { background: #8F3F2D; }
-        .iv-sheet { max-width: 820px; margin: 18px auto 40px; background: #fff; padding: 48px 52px; border-top: 6px solid var(--terracotta); box-shadow: 0 10px 30px rgba(51, 43, 40, .08); }
+        .iv-tools button { border: 0; border-radius: 8px; background: var(--primary); color: #fff; font: 600 14px Inter, sans-serif; padding: 11px 20px; cursor: pointer; }
+        .iv-tools button:hover { background: #234A3D; }
+        .iv-sheet { max-width: 820px; margin: 18px auto 40px; background: #fff; padding: 48px 52px; border-top: 6px solid var(--primary); box-shadow: 0 10px 30px rgba(38, 38, 36, .08); }
         .iv-head { display: flex; justify-content: space-between; gap: 30px; align-items: flex-start; }
         .iv-brand { display: flex; gap: 12px; align-items: center; }
-        .iv-brand svg { width: 52px; height: 52px; fill: #332B28; }
-        .iv-brand strong { display: block; font: 800 24px/1.1 'Montserrat', 'Segoe UI', sans-serif; letter-spacing: .02em; text-transform: uppercase; color: #332B28; }
+        .iv-brand svg { width: 52px; height: 52px; fill: #262624; }
+        .iv-brand strong { display: block; font: 800 24px/1.1 'Montserrat', 'Segoe UI', sans-serif; letter-spacing: .02em; text-transform: uppercase; color: #262624; }
         .iv-brand small { color: var(--muted); }
         .iv-title { text-align: right; }
-        .iv-title h1 { margin: 0; font: 600 30px/1.1 'Playfair Display', Georgia, serif; color: var(--terracotta); }
+        .iv-title h1 { margin: 0; font: 600 28px/1.1 'Montserrat', 'Segoe UI', sans-serif; color: var(--primary); }
         .iv-title p { margin: 6px 0 0; color: var(--muted); }
-        .iv-badge { display: inline-block; margin-top: 10px; padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 600; background: #F1E4D8; color: #8F3F2D; }
+        .iv-badge { display: inline-block; margin-top: 10px; padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 600; background: #ECEFEC; color: #234A3D; }
         .iv-badge.is-paid { background: #E4F0E6; color: #2F6B3A; }
         .iv-parties { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin: 38px 0 30px; padding: 22px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
         .iv-parties h2 { margin: 0 0 6px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 600; }

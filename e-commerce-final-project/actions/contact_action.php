@@ -23,8 +23,8 @@ $subject = (string) ($_POST['subject'] ?? '');
 $message = trim((string) ($_POST['message'] ?? ''));
 
 $errors = array_filter([
-    'name' => $name === '' || mb_strlen($name) > 100 ? 'Enter your name.' : '',
-    'email' => !filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 100 ? 'Enter a valid email address.' : '',
+    'name' => hm_check_name($name),
+    'email' => hm_check_email($email),
     'phone' => $phone !== '' ? hm_check_phone($phone) : '',
     'message' => mb_strlen($message) < 10 ? 'Write a message of at least 10 characters.'
         : (mb_strlen($message) > 2000 ? 'Keep your message under 2,000 characters.' : ''),

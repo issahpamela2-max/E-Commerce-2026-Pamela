@@ -125,13 +125,13 @@ require_once __DIR__ . '/../layout/admin_header.php';
 .eq-open-head h2 { margin: 6px 0 2px; }
 .eq-meta { margin: 0; color: var(--brand-grey); font-size: 13px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .eq-contact { margin: 0; font-size: 14px; }
-.eq-contact a { color: var(--brand-terracotta-deep); }
-.eq-message { margin: 18px 0; padding: 16px 18px; background: var(--brand-ivory); border-left: 3px solid var(--brand-terracotta); border-radius: 0 10px 10px 0; line-height: 1.65; }
-.eq-reply-sent { margin: 0 0 18px; padding: 14px 18px; border: 1px solid var(--brand-clay); border-radius: 12px; }
+.eq-contact a { color: var(--brand-primary-deep); }
+.eq-message { margin: 18px 0; padding: 16px 18px; background: var(--brand-mist); border-left: 3px solid var(--brand-primary); border-radius: 0 10px 10px 0; line-height: 1.65; }
+.eq-reply-sent { margin: 0 0 18px; padding: 14px 18px; border: 1px solid var(--brand-line); border-radius: 12px; }
 .eq-reply-sent p { margin: 6px 0 0; line-height: 1.6; }
 .eq-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .eq-actions form { margin: 0; }
-.eq-actions--file { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--brand-sand); }
+.eq-actions--file { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--brand-stone); }
 .eq-unread td { font-weight: 600; }
 .eq-snippet { color: var(--brand-grey); max-width: 360px; }
 </style>

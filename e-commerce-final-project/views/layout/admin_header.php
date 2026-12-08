@@ -99,9 +99,9 @@ $adminMenu = [
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
 <?php require __DIR__ . '/head_assets.php'; ?>
-    <link rel="stylesheet" href="<?php echo BASE_URL; ?>css/admin.css?v=20261206-1">
+    <link rel="stylesheet" href="<?php echo BASE_URL; ?>css/admin.css?v=20261208-4">
 </head>
 
 <body class="hm-admin">

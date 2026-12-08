@@ -145,7 +145,7 @@ require_once __DIR__ . '/../layout/admin_header.php';
 .area-form { display: grid; grid-template-columns: 1.2fr 1.4fr 1fr 1.2fr .7fr; gap: 0 16px; align-items: end; }
 .area-form .area-active, .area-form .form-actions { grid-column: 1 / -1; }
 .area-active label { display: inline-flex; align-items: center; gap: 10px; font-weight: 500; cursor: pointer; }
-.area-active input[type="checkbox"] { width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; accent-color: var(--brand-terracotta); }
+.area-active input[type="checkbox"] { width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; accent-color: var(--brand-primary); }
 .area-actions { display: flex; gap: 8px; justify-content: flex-end; }
 .area-actions form { margin: 0; }
 @media (max-width: 900px) { .area-form { grid-template-columns: 1fr 1fr; } }
